@@ -1,0 +1,29 @@
+<script setup lang="ts">
+const { items, total, page, perPage, loading, error, filters, load } = usePaged('/audit-logs', { action: '', actor_type: null, from: '', to: '' })
+onMounted(load)
+const headers = [
+  { title: 'When', key: 'occurred_at', sortable: false }, { title: 'Action', key: 'action', sortable: false },
+  { title: 'Actor', key: 'actor', sortable: false }, { title: 'Subject', key: 'subject', sortable: false },
+  { title: 'Details', key: 'safe_changes', sortable: false }, { title: 'IP', key: 'ip_address', sortable: false },
+]
+const fmt = (d: string) => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu' })
+</script>
+
+<template>
+  <VCard title="Audit log" subtitle="Append-only. Credentials, tokens, codes and message bodies are redacted at write time.">
+    <VCardText class="d-flex flex-wrap gap-4">
+      <VTextField v-model="filters.action" label="Action starts with (e.g. admin., report.)" clearable style="max-inline-size: 300px" />
+      <VSelect v-model="filters.actor_type" :items="[{ title: 'Any actor', value: null }, 'admin', 'user', 'system']" label="Actor" style="max-inline-size: 180px" />
+      <VTextField v-model="filters.from" type="date" label="From" style="max-inline-size: 180px" />
+      <VTextField v-model="filters.to" type="date" label="To" style="max-inline-size: 180px" />
+    </VCardText>
+    <ErrorState :error="error" @retry="load" />
+    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" :headers="headers" :items="items" :items-length="total" :loading="loading" density="compact" @update:options="load">
+      <template #item.occurred_at="{ item }"><span class="text-no-wrap">{{ fmt(item.occurred_at) }}</span></template>
+      <template #item.action="{ item }"><code>{{ item.action }}</code></template>
+      <template #item.actor="{ item }"><VChip size="x-small" :color="item.actor.type === 'admin' ? 'primary' : item.actor.type === 'user' ? 'info' : 'secondary'">{{ item.actor.type }}{{ item.actor.id ? ` #${item.actor.id}` : '' }}</VChip></template>
+      <template #item.subject="{ item }">{{ item.subject ? `${item.subject.type} #${item.subject.id}` : '—' }}</template>
+      <template #item.safe_changes="{ item }"><code v-if="item.safe_changes" class="text-xs">{{ JSON.stringify(item.safe_changes) }}</code></template>
+    </VDataTableServer>
+  </VCard>
+</template>

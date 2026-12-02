@@ -1,0 +1,41 @@
+{
+  "name": "sathiconnect-admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SathiConnect administrator portal (Vue 3 SPA). Shell adapted from the consultancy admin; see docs/reuse-register.md in sathi_connect-web.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@antfu/utils": "^9.3.0",
+    "@vueuse/core": "^14.4.0",
+    "axios": "^1.20.0",
+    "cookie-es": "^3.1.1",
+    "destr": "^2.0.5",
+    "pinia": "^4.0.3",
+    "remixicon": "^4.9.1",
+    "vue": "^3.5.43",
+    "vue-router": "^5.3.1",
+    "vue3-perfect-scrollbar": "^2.0.0",
+    "vuetify": "4.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "@vitejs/plugin-vue": "^6.0.9",
+    "@vitejs/plugin-vue-jsx": "^5.1.6",
+    "@vue/tsconfig": "^0.9.1",
+    "sass": "^1.105.1",
+    "type-fest": "^5.10.0",
+    "typescript": "^5.7.3",
+    "unplugin-auto-import": "^21.1.0",
+    "unplugin-vue-components": "^32.1.0",
+    "vite": "^8.3.3",
+    "vite-plugin-vuetify": "^2.1.3",
+    "vite-svg-loader": "^5.1.3",
+    "vue-tsc": "3.3.11"
+  }
+}

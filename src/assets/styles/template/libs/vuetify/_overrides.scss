@@ -1,0 +1,38 @@
+@use "@styles/base/utils";
+@use "@theme-variables" as variables;
+
+//  Body
+// set body font size 15px
+body {
+  font-size: 15px !important;
+}
+
+//  Typography
+.text-display-large,
+.text-display-medium,
+.text-display-small,
+.text-headline-large,
+.text-headline-small,
+.text-title-large,
+.text-label-medium,
+.v-input {
+  color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
+}
+
+.text-body-small{
+  color: rgba(var(--v-theme-on-background), var(--v-disabled-opacity));
+}
+
+.v-card-subtitle,
+.text-body-large,
+.text-title-small {
+  color: rgba(var(--v-theme-on-background), 0.55);
+}
+
+//  Input placeholder alignment
+.v-input--density-compact{
+  input::placeholder { 
+    position: relative;
+    inset-block-start: 1px;
+  }
+}
