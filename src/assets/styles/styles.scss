@@ -189,3 +189,145 @@ body.v-theme--dark .custom-table-wrapper,
 .v-field--error:not(.v-field--disabled) .v-field-label {
   color: rgb(var(--v-theme-error)) !important;
 }
+
+// Admin portal workspace: executive canvas, crisp borders, tabular data & interactive surfaces.
+.layout-content-wrapper {
+  background: rgb(var(--v-theme-background));
+}
+
+.layout-navbar {
+  border-block-end: 1px solid rgba(var(--v-border-color), 0.75);
+  backdrop-filter: blur(12px);
+}
+
+.layout-page-content {
+  padding-block: clamp(1.125rem, 2.2vw, 1.85rem);
+}
+
+.page-content-container {
+  padding-inline: clamp(0.75rem, 2.25vw, 2rem);
+}
+
+.admin-route-content {
+  inline-size: 100%;
+  min-block-size: 100%;
+}
+
+.admin-route-content .d-flex.flex-column.gap-6 {
+  gap: 1.25rem !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-route-content .v-card {
+  border: 1px solid rgba(var(--v-border-color), 0.75);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 8px 24px rgba(15, 23, 42, 0.025);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.admin-route-content .v-card.admin-card-interactive:hover {
+  border-color: rgba(var(--v-theme-primary), 0.4);
+  box-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.08), 0 12px 28px rgba(15, 23, 42, 0.05);
+  transform: translateY(-2px);
+}
+
+.admin-route-content .v-card-title {
+  padding-block: 1rem 0.2rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.admin-route-content .v-card-subtitle {
+  line-height: 1.45;
+  opacity: 0.78;
+}
+
+.admin-route-content .v-btn {
+  border-radius: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.admin-route-content .v-btn-toggle {
+  border-radius: 11px;
+  border-color: rgba(var(--v-border-color), 0.9) !important;
+}
+
+.admin-route-content .v-btn-toggle .v-btn {
+  border-radius: 0;
+  font-size: 0.8125rem;
+}
+
+.admin-route-content .v-field .v-field__outline {
+  --v-field-border-radius: 11px;
+}
+
+// Executive data table styling across all admin list screens
+.admin-route-content .v-data-table .v-table__wrapper > table > thead > tr > th,
+.admin-route-content .v-table > .v-table__wrapper > table > thead > tr > th {
+  background: var(--v-table-header-color, rgba(var(--v-theme-grey-100), 0.8));
+  color: rgba(var(--v-theme-on-surface), 0.68);
+  font-size: 0.725rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  border-block-end: 1px solid rgba(var(--v-border-color), 0.85);
+  white-space: nowrap;
+}
+
+.admin-route-content .v-table > .v-table__wrapper > table > tbody > tr {
+  transition: background-color 0.14s ease;
+}
+
+.admin-route-content .v-table > .v-table__wrapper > table > tbody > tr:hover {
+  background: rgba(var(--v-theme-primary), 0.045);
+}
+
+.admin-route-content .v-table > .v-table__wrapper > table > tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-route-content .v-table > .v-table__wrapper > table > thead > tr > th,
+.admin-route-content .v-table > .v-table__wrapper > table > tbody > tr > td {
+  padding-block: 0.65rem;
+  padding-inline: 0.875rem;
+}
+
+.admin-route-content .v-table > .v-table__wrapper {
+  scrollbar-color: rgba(var(--v-theme-primary), 0.25) transparent;
+  scrollbar-width: thin;
+}
+
+.admin-route-content code {
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(var(--v-theme-primary), 0.08);
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+// Sidebar active pill & polish
+.layout-vertical-nav .nav-link > .router-link-active,
+.layout-vertical-nav .nav-link > .router-link-exact-active {
+  box-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.22);
+}
+
+@media (max-width: 599px) {
+  .page-content-container {
+    padding-inline: 0.5rem;
+  }
+
+  .admin-route-content .v-card {
+    border-radius: 13px;
+  }
+
+  .admin-route-content .v-table > .v-table__wrapper > table > thead > tr > th,
+  .admin-route-content .v-table > .v-table__wrapper > table > tbody > tr > td {
+    padding-inline: 0.65rem;
+  }
+}

@@ -54,6 +54,7 @@ export const useAppConfigStore = defineStore('appConfig', () => {
 
   //  Vertical Nav Collapsed
   const isVerticalNavCollapsed = cookieRef('isVerticalNavCollapsed', appConfig.navbar.isVerticalNavCollapsed)
+  const isVerticalNavPreferenceSet = ref(false)
 
   //  App Content Width
   const appContentWidth = cookieRef('appContentWidth', appConfig.app.contentWidth)
@@ -120,6 +121,7 @@ export const useAppConfigStore = defineStore('appConfig', () => {
     navbarType,
     isNavbarBlurEnabled,
     isVerticalNavCollapsed,
+    isVerticalNavPreferenceSet,
     footerType,
     isLessThanOverlayNavBreakpoint,
     _layoutClasses,

@@ -52,6 +52,12 @@ const currentYear = new Date().getFullYear()
           </p>
           <h1>{{ slogan || 'Keep the community safe and running.' }}</h1>
           <p>Sign in to continue to the administration workspace.</p>
+
+          <ul class="admin-auth-shell__pillars">
+            <li><VIcon icon="ri-shield-keyhole-line" size="16" /> Mandatory two-factor authentication</li>
+            <li><VIcon icon="ri-cookie-line" size="16" /> Host-only CSRF-protected sessions</li>
+            <li><VIcon icon="ri-file-shield-2-line" size="16" /> Append-only administrative audit log</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -83,17 +89,20 @@ const currentYear = new Date().getFullYear()
 <style scoped>
 .admin-auth-shell {
   display: grid;
-  grid-template-columns: minmax(360px, 42%) minmax(0, 1fr);
+  grid-template-columns: minmax(380px, 44%) minmax(0, 1fr);
   min-height: 100dvh;
-  background: #fff;
-  color: #16202a;
+  background: rgb(var(--v-theme-background));
+  color: rgb(var(--v-theme-on-surface));
 }
 
 .admin-auth-shell__identity {
   position: relative;
   min-height: 100dvh;
   overflow: auto;
-  background: #123f49;
+  background:
+    radial-gradient(640px circle at 15% 12%, rgb(45 212 191 / 22%), transparent 58%),
+    radial-gradient(520px circle at 88% 88%, rgb(16 185 129 / 18%), transparent 56%),
+    linear-gradient(155deg, #0b2d34 0%, #0f4448 52%, #0a2429 100%);
   color: #fff;
 }
 
@@ -110,7 +119,10 @@ const currentYear = new Date().getFullYear()
 }
 
 .admin-auth-shell__shade {
-  background: rgb(9 45 54 / 88%);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
 .admin-auth-shell__identity-content {
@@ -119,7 +131,7 @@ const currentYear = new Date().getFullYear()
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  padding: clamp(32px, 5vw, 72px);
+  padding: clamp(32px, 5vw, 68px);
 }
 
 .admin-auth-shell__brand,
@@ -141,7 +153,7 @@ const currentYear = new Date().getFullYear()
   display: block;
   margin-top: 2px;
   font-size: 11px;
-  letter-spacing: 0;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -151,13 +163,14 @@ const currentYear = new Date().getFullYear()
 
 .admin-auth-shell__logo-frame {
   display: grid;
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   place-items: center;
   padding: 7px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / 26%);
+  border-radius: 12px;
   background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
 }
 
 .admin-auth-shell__logo {
@@ -167,17 +180,22 @@ const currentYear = new Date().getFullYear()
 }
 
 .admin-auth-shell__identity-copy {
-  max-width: 560px;
+  max-width: 540px;
   margin: auto 0;
-  padding: 80px 0;
+  padding: 56px 0;
 }
 
 .admin-auth-shell__eyebrow {
+  display: inline-block;
   margin: 0 0 18px;
-  color: #83d6c8;
-  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(131 214 200 / 32%);
+  background: rgb(131 214 200 / 12%);
+  color: #99f6e4;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -185,17 +203,40 @@ const currentYear = new Date().getFullYear()
   color: #fff;
   max-width: 520px;
   margin: 0;
-  font-size: 52px;
-  font-weight: 650;
-  line-height: 1.08;
+  font-size: clamp(34px, 3.6vw, 48px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
-.admin-auth-shell__identity-copy p:last-child {
-  max-width: 460px;
-  margin: 24px 0 0;
-  color: rgb(255 255 255 / 72%);
+.admin-auth-shell__identity-copy > p:not(.admin-auth-shell__eyebrow) {
+  max-width: 440px;
+  margin: 20px 0 0;
+  color: rgb(255 255 255 / 76%);
   font-size: 16px;
   line-height: 1.65;
+}
+
+.admin-auth-shell__pillars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 32px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  list-style: none;
+  color: rgb(255 255 255 / 86%);
+  font-size: 13.5px;
+}
+
+.admin-auth-shell__pillars li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-auth-shell__pillars .v-icon {
+  color: #5eead4;
 }
 
 .admin-auth-shell__identity-footer,
@@ -221,8 +262,8 @@ const currentYear = new Date().getFullYear()
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 32px clamp(28px, 6vw, 92px) 24px;
-  background: #fff;
+  padding: 32px clamp(28px, 6vw, 84px) 24px;
+  background: rgb(var(--v-theme-surface));
 }
 
 .admin-auth-shell__mobile-brand {
@@ -234,7 +275,7 @@ const currentYear = new Date().getFullYear()
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  max-width: 460px;
+  max-width: 440px;
   flex: 1;
   margin: 0 auto;
 }

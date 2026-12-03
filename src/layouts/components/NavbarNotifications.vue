@@ -47,7 +47,7 @@ const ago = (d: string) => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia
 </script>
 
 <template>
-  <VMenu v-model="open" location="bottom end" :close-on-content-click="false" max-width="380">
+  <VMenu v-model="open" location="bottom end" :close-on-content-click="false" max-width="400">
     <template #activator="{ props }">
       <IconBtn v-bind="props" aria-label="Notifications" @click="load">
         <VBadge :model-value="unread > 0" :content="unread > 99 ? '99+' : unread" color="error" offset-x="2" offset-y="2">
@@ -55,17 +55,51 @@ const ago = (d: string) => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia
         </VBadge>
       </IconBtn>
     </template>
-    <VCard min-width="340">
-      <VCardItem title="Notifications">
-        <template #append><VBtn v-if="unread" size="small" variant="text" @click="readAll">Mark all read</VBtn></template>
-      </VCardItem>
-      <VDivider />
-      <VList v-if="items.length" density="compact" lines="two" max-height="420" class="overflow-y-auto">
-        <VListItem v-for="n in items" :key="n.id" :title="title(n)" :subtitle="ago(n.created_at)" :class="{ 'bg-light-primary': !n.read_at }" @click="openItem(n)">
-          <template #prepend><VIcon :icon="n.type.startsWith('identity.') ? 'ri-id-card-line' : 'ri-notification-3-line'" color="primary" /></template>
+    <VCard min-width="360" class="overflow-hidden">
+      <div class="d-flex align-center justify-space-between px-4 py-3 border-b">
+        <div class="d-flex align-center gap-2">
+          <span class="text-subtitle-1 font-weight-bold">Notifications</span>
+          <VChip v-if="unread" size="x-small" color="primary" variant="tonal" class="tabular-nums">{{ unread }} new</VChip>
+        </div>
+        <VBtn v-if="unread" size="small" variant="text" @click="readAll">Mark all read</VBtn>
+      </div>
+      <VList v-if="items.length" density="comfortable" lines="two" max-height="420" class="overflow-y-auto py-1">
+        <VListItem
+          v-for="n in items"
+          :key="n.id"
+          :class="{ 'notification-unread': !n.read_at }"
+          class="py-2"
+          @click="openItem(n)"
+        >
+          <template #prepend>
+            <VAvatar size="36" :color="!n.read_at ? 'primary' : 'default'" variant="tonal" rounded="lg">
+              <VIcon :icon="n.type.startsWith('identity.') ? 'ri-id-card-line' : 'ri-notification-3-line'" size="18" />
+            </VAvatar>
+          </template>
+          <VListItemTitle class="text-body-2 font-weight-medium text-wrap">{{ title(n) }}</VListItemTitle>
+          <VListItemSubtitle class="text-caption mt-1">{{ ago(n.created_at) }}</VListItemSubtitle>
+          <template v-if="!n.read_at" #append>
+            <span class="unread-dot" />
+          </template>
         </VListItem>
       </VList>
-      <VCardText v-else class="text-medium-emphasis">You're all caught up.</VCardText>
+      <div v-else class="pa-8 text-center text-medium-emphasis">
+        <VIcon icon="ri-notification-off-line" size="28" class="mb-2 opacity-60" />
+        <div class="text-body-2">You're all caught up.</div>
+      </div>
     </VCard>
   </VMenu>
 </template>
+
+<style scoped lang="scss">
+.notification-unread {
+  background: rgba(var(--v-theme-primary), 0.05);
+}
+
+.unread-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-primary));
+}
+</style>

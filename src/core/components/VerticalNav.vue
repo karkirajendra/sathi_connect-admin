@@ -117,7 +117,7 @@ const navLogo = computed(() => {
             class="d-none d-lg-flex nav-collapse-toggle"
             :aria-label="configStore.isVerticalNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
             :aria-expanded="!configStore.isVerticalNavCollapsed"
-            @click="configStore.isVerticalNavCollapsed = !configStore.isVerticalNavCollapsed"
+            @click="configStore.isVerticalNavPreferenceSet = true; configStore.isVerticalNavCollapsed = !configStore.isVerticalNavCollapsed"
           >
             <Component
               :is="appConfig.app.iconRenderer || 'div'"
