@@ -5,7 +5,7 @@ const route = useRoute()
 const auth = useAuthStore()
 const { api, run, busy } = useAdminApi()
 const catalog = computed(() => route.params.catalog as 'categories' | 'interests' | 'locations')
-const { items, total, page, perPage, loading, error, filters, load } = usePaged(() => `/catalog/${catalog.value}`, { q: '', active: null })
+const { items, total, page, perPage, sortBy, loading, error, filters, load, onOptions } = usePaged(() => `/catalog/${catalog.value}`, { q: '', active: null }, [{ key: 'name', order: 'asc' }])
 onMounted(load)
 watch(catalog, () => load())
 
@@ -15,10 +15,10 @@ const editing = ref<Record<string, any> | null>(null)
 const form = reactive<Record<string, any>>({})
 
 const headers = computed(() => [
-  { title: 'Name', key: 'name', sortable: false }, { title: 'Slug', key: 'slug', sortable: false },
+  { title: 'Name', key: 'name', sortable: true }, { title: 'Slug', key: 'slug', sortable: false },
   ...(catalog.value === 'categories' ? [{ title: 'Kind', key: 'kind', sortable: false }] : []),
   ...(catalog.value === 'locations' ? [{ title: 'District', key: 'district', sortable: false }, { title: 'Coordinates', key: 'coords', sortable: false }] : []),
-  { title: 'Status', key: 'is_active', sortable: false },
+  { title: 'Status', key: 'is_active', sortable: true },
   ...(canManage.value ? [{ title: '', key: 'actions', sortable: false, align: 'end' as const }] : []),
 ])
 
@@ -49,7 +49,7 @@ const setActive = async (row: Record<string, any>) => {
       <VBtn v-if="canManage" prepend-icon="ri-add-line" @click="open(null)">Add</VBtn>
     </VCardText>
     <ErrorState :error="error" @retry="load" />
-    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" :headers="headers" :items="items" :items-length="total" :loading="loading" no-data-text="No entries." @update:options="load">
+    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" no-data-text="No entries." @update:options="onOptions">
       <template #item.kind="{ item }"><VChip size="small" variant="outlined">{{ item.kind }}</VChip></template>
       <template #item.coords="{ item }"><span class="text-sm">{{ item.latitude?.toFixed(4) }}, {{ item.longitude?.toFixed(4) }}</span></template>
       <template #item.is_active="{ item }"><StatusChip :status="item.is_active ? 'active' : 'archived'" /></template>

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 const { api, run, busy } = useAdminApi()
-const { items, total, page, perPage, loading, error, filters, load } = usePaged('/reviews', { status: null })
+const { items, total, page, perPage, sortBy, loading, error, filters, load, onOptions } = usePaged('/reviews', { status: null }, [{ key: 'id', order: 'desc' }])
 onMounted(load)
 const target = ref<Record<string, any> | null>(null)
 
 const headers = [
-  { title: 'Rating', key: 'rating', sortable: false }, { title: 'Comment', key: 'comment', sortable: false },
-  { title: 'Reviewer → reviewee', key: 'people', sortable: false }, { title: 'Status', key: 'status', sortable: false },
+  { title: 'Rating', key: 'rating', sortable: true }, { title: 'Comment', key: 'comment', sortable: false },
+  { title: 'Reviewer → reviewee', key: 'people', sortable: false }, { title: 'Status', key: 'status', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
 const toggle = async (reason: string) => {
@@ -19,7 +19,7 @@ const toggle = async (reason: string) => {
   <VCard title="Reviews" subtitle="Participant feedback: never a safety or trust rating.">
     <VCardText><VSelect v-model="filters.status" :items="[{ title: 'All', value: null }, 'visible', 'hidden']" label="Status" style="max-inline-size: 200px" /></VCardText>
     <ErrorState :error="error" @retry="load" />
-    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" :headers="headers" :items="items" :items-length="total" :loading="loading" no-data-text="No reviews." @update:options="load">
+    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" no-data-text="No reviews." @update:options="onOptions">
       <template #item.rating="{ item }"><VRating :model-value="item.rating" readonly density="compact" size="small" /></template>
       <template #item.comment="{ item }">{{ item.comment ?? '—' }}</template>
       <template #item.people="{ item }">#{{ item.reviewer_user_id }} → <RouterLink :to="{ name: 'user', params: { id: item.reviewee_user_id } }">#{{ item.reviewee_user_id }}</RouterLink></template>

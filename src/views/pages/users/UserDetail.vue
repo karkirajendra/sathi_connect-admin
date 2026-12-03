@@ -9,10 +9,16 @@ const user = ref<Record<string, any> | null>(null)
 const error = ref<ApiError | null>(null)
 const dialog = ref<'suspend' | 'restore' | null>(null)
 
+const identityCases = ref<Record<string, any>[]>([])
+
 const load = async () => {
   error.value = null
   try { user.value = (await api.get(`/users/${route.params.id}`)).data.data }
   catch (e) { error.value = toApiError(e) }
+  if (auth.can('identity.review')) {
+    try { identityCases.value = (await api.get(`/users/${route.params.id}/identity-verifications`)).data.data }
+    catch { identityCases.value = [] }
+  }
 }
 onMounted(load)
 
@@ -36,6 +42,10 @@ const fmt = (d: string | null) => d ? new Date(d).toLocaleString('en-GB', { time
           </VCardItem>
           <VCardText>
             <VList density="compact">
+              <VListItem title="Identity" :subtitle="user.identity_verified_at ? `Verified by staff · ${fmt(user.identity_verified_at)}` : (user.identity_pending ? 'Documents waiting for review' : 'Not verified')">
+                <template #append><StatusChip :status="user.identity_verified_at ? 'approved' : (user.identity_pending ? 'pending' : 'unverified')" /></template>
+              </VListItem>
+              <VListItem title="Mobile" :subtitle="user.mobile || 'Not provided'" />
               <VListItem title="Email verified" :subtitle="user.email_verified ? 'Yes (mailbox only, not identity)' : 'No'" />
               <VListItem title="Adult confirmed" :subtitle="user.adult_confirmed ? 'Yes (self-declared)' : 'No'" />
               <VListItem title="Area" :subtitle="user.area ?? 'Not set'" />
@@ -56,6 +66,14 @@ const fmt = (d: string | null) => d ? new Date(d).toLocaleString('en-GB', { time
           <VCardText class="d-flex flex-wrap gap-6">
             <div v-for="(v, k) in user.counts" :key="k"><div class="text-h5">{{ v }}</div><div class="text-sm text-medium-emphasis text-capitalize">{{ String(k).replace(/_/g, ' ') }}</div></div>
           </VCardText>
+        </VCard>
+        <VCard v-if="auth.can('identity.review')" title="Identity verification" subtitle="Documents and family details open in the case view (audited)." class="mb-6">
+          <VList v-if="identityCases.length" density="compact">
+            <VListItem v-for="c in identityCases" :key="c.id" :to="{ name: 'identity-verification', params: { id: c.id } }" :title="`Case #${c.id} · ${c.document_type.replace(/_/g, ' ')}`" :subtitle="`Submitted ${fmt(c.submitted_at)}${c.rejection_reason ? ` · ${c.rejection_reason}` : ''}`">
+              <template #append><StatusChip :status="c.status" /></template>
+            </VListItem>
+          </VList>
+          <VCardText v-else class="text-medium-emphasis">No documents submitted yet.</VCardText>
         </VCard>
         <VCard title="Moderation history">
           <VTable density="compact">

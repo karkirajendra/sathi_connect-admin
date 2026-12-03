@@ -1,13 +1,13 @@
 <script setup lang="ts">
-const { items, total, page, perPage, loading, error, filters, load } = usePaged('/users', { q: '', active: null, verified: null })
+const { items, total, page, perPage, sortBy, loading, error, filters, load, onOptions } = usePaged('/users', { q: '', active: null, verified: null }, [{ key: 'id', order: 'desc' }])
 onMounted(load)
 
 const headers = [
-  { title: 'User', key: 'username', sortable: false },
-  { title: 'Email', key: 'email', sortable: false },
+  { title: 'User', key: 'username', sortable: true },
+  { title: 'Email', key: 'email', sortable: true },
   { title: 'Status', key: 'is_active', sortable: false },
   { title: 'Verified', key: 'email_verified', sortable: false },
-  { title: 'Last login', key: 'last_login_at', sortable: false },
+  { title: 'Last login', key: 'last_login_at', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
 const fmt = (d: string | null) => d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu' }) : '—'
@@ -22,8 +22,8 @@ const fmt = (d: string | null) => d ? new Date(d).toLocaleString('en-GB', { time
     </VCardText>
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer
-      v-model:page="page" v-model:items-per-page="perPage" :headers="headers" :items="items" :items-length="total"
-      :loading="loading" no-data-text="No users match these filters." @update:options="load"
+      v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total"
+      :loading="loading" no-data-text="No users match these filters." @update:options="onOptions"
     >
       <template #item.username="{ item }">
         <div class="py-2"><div class="font-weight-medium">{{ item.full_name }}</div><div class="text-sm text-medium-emphasis">@{{ item.username }}</div></div>

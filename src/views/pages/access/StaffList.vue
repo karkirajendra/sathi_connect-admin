@@ -1,12 +1,12 @@
 <script setup lang="ts">
 const { api, run, busy, needsStepUp } = useAdminApi()
-const { items, total, page, perPage, loading, error, filters, load } = usePaged('/admins', { q: '', active: null })
+const { items, total, page, perPage, sortBy, loading, error, filters, load, onOptions } = usePaged('/admins', { q: '', active: null }, [{ key: 'id', order: 'asc' }])
 const roles = ref<Record<string, any>[]>([])
 onMounted(async () => { load(); roles.value = (await run(() => api.get('/roles')))?.data.data ?? [] })
 
 const headers = [
   { title: 'Staff', key: 'full_name', sortable: false }, { title: 'Roles', key: 'roles', sortable: false },
-  { title: 'MFA', key: 'is_mfa_enabled', sortable: false }, { title: 'Status', key: 'is_active', sortable: false },
+  { title: 'MFA', key: 'is_mfa_enabled', sortable: false }, { title: 'Status', key: 'is_active', sortable: false }, { title: 'Last login', key: 'last_login_at', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
 
@@ -40,11 +40,12 @@ const saveRoles = async () => {
       <VBtn prepend-icon="ri-user-add-line" @click="invite = true">Invite staff</VBtn>
     </VCardText>
     <ErrorState :error="error" @retry="load" />
-    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" :headers="headers" :items="items" :items-length="total" :loading="loading" @update:options="load">
+    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" @update:options="onOptions">
       <template #item.full_name="{ item }"><div class="py-2"><div class="font-weight-medium">{{ item.full_name }}</div><div class="text-sm text-medium-emphasis">{{ item.email }}</div></div></template>
       <template #item.roles="{ item }"><VChip v-for="r in item.roles" :key="r.id" size="small" class="me-1" color="primary" variant="tonal">{{ r.name.replace('_', ' ') }}</VChip></template>
       <template #item.is_mfa_enabled="{ item }"><StatusChip :status="item.is_mfa_enabled ? 'active' : 'pending'" /></template>
       <template #item.is_active="{ item }"><StatusChip :status="item.is_active ? 'active' : 'suspended'" /></template>
+      <template #item.last_login_at="{ item }">{{ item.last_login_at ? new Date(item.last_login_at).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', dateStyle: 'medium', timeStyle: 'short' }) : '—' }}</template>
       <template #item.actions="{ item }">
         <VMenu>
           <template #activator="{ props }"><IconBtn v-bind="props" aria-label="Staff actions"><VIcon icon="ri-more-2-line" /></IconBtn></template>

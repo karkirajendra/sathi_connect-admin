@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import Footer from '@/layouts/components/Footer.vue'
+import NavbarNotifications from '@/layouts/components/NavbarNotifications.vue'
 import NavbarThemeSwitcher from '@/layouts/components/NavbarThemeSwitcher.vue'
 import UserProfile from '@/layouts/components/UserProfile.vue'
 import VerticalNavLayout from '@/core/components/VerticalNavLayout.vue'
@@ -24,6 +25,7 @@ const { mainItems } = useNavItems()
         </IconBtn>
         <VSpacer />
         <NavbarThemeSwitcher />
+        <NavbarNotifications />
         <UserProfile class="ms-2" />
       </div>
     </template>

@@ -83,7 +83,7 @@ const verticalNavAttrs = computed(() => {
       </header>
       <main class="layout-page-content">
         <div class="page-content-container">
-          <RouterTab context-menu />
+          <slot />
         </div>
       </main>
       <footer class="layout-footer">
