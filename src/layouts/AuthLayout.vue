@@ -25,7 +25,9 @@ watch([isFallbackStateActive, refLoadingIndicator], () => {
         @fallback="isFallbackStateActive = true"
         @resolve="isFallbackStateActive = false"
       >
-        <Component :is="Component" />
+        <div class="auth-route-content">
+          <Component :is="Component" />
+        </div>
       </Suspense>
     </RouterView>
   </div>
@@ -34,5 +36,9 @@ watch([isFallbackStateActive, refLoadingIndicator], () => {
 <style>
 .layout-wrapper.layout-blank {
   flex-direction: column;
+}
+
+.auth-route-content {
+  display: contents;
 }
 </style>

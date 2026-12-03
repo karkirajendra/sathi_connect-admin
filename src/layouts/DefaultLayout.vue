@@ -32,7 +32,9 @@ watch([isFallbackStateActive, refLoadingIndicator], () => {
         @fallback="isFallbackStateActive = true"
         @resolve="isFallbackStateActive = false"
       >
-        <Component :is="Component" />
+        <div class="admin-route-content">
+          <Component :is="Component" />
+        </div>
       </Suspense>
     </RouterView>
   </Component>
