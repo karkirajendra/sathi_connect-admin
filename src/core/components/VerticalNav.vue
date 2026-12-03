@@ -276,6 +276,9 @@ const navLogo = computed(() => {
         margin-inline: 0 !important;
 
         .app-title-wrapper {
+          inline-size: variables.$layout-vertical-nav-collapsed-width;
+          min-inline-size: 0;
+          overflow: hidden;
           justify-content: center;
           margin-inline: auto;
           transform: none !important;
@@ -286,6 +289,14 @@ const navLogo = computed(() => {
             margin-inline: 0 !important;
             object-fit: contain;
           }
+        }
+
+        // Keep the brand inside the mini rail while allowing only the
+        // collapse control to sit just beyond its edge.
+        .app-title-wrapper :deep(svg) {
+          inline-size: 42px;
+          max-inline-size: 42px;
+          flex: 0 0 42px;
         }
 
         // Straddles the rail edge on purpose, so the control stays reachable

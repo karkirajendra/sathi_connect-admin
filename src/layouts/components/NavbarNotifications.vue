@@ -50,7 +50,14 @@ const ago = (d: string) => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia
   <VMenu v-model="open" location="bottom end" :close-on-content-click="false" max-width="400">
     <template #activator="{ props }">
       <IconBtn v-bind="props" aria-label="Notifications" @click="load">
-        <VBadge :model-value="unread > 0" :content="unread > 99 ? '99+' : unread" color="error" offset-x="2" offset-y="2">
+        <VBadge
+          class="notification-count"
+          :model-value="unread > 0"
+          :content="unread > 99 ? '99+' : unread"
+          color="error"
+          offset-x="2"
+          offset-y="2"
+        >
           <VIcon icon="ri-notification-3-line" />
         </VBadge>
       </IconBtn>
@@ -101,5 +108,13 @@ const ago = (d: string) => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia
   block-size: 8px;
   border-radius: 999px;
   background: rgb(var(--v-theme-primary));
+}
+
+:deep(.notification-count .v-badge__badge) {
+  min-inline-size: 1.25rem;
+  padding-inline: 0.3rem;
+  font-size: 0.7rem;
+  line-height: 1rem;
+  letter-spacing: 0.01em;
 }
 </style>
