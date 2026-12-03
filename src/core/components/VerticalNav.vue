@@ -99,16 +99,8 @@ const navLogo = computed(() => {
           to="/"
           class="app-logo app-title-wrapper"
         >
+          <!-- The logo already carries the brand name; app.title only namespaces stored preferences. -->
           <VNodeRenderer :nodes="navLogo" />
-
-          <Transition name="vertical-nav-app-title">
-            <h1
-              v-show="!hideTitleAndIcon"
-              class="app-logo-title leading-normal"
-            >
-              {{ appConfig.app.title }}
-            </h1>
-          </Transition>
         </RouterLink>
         <!--  Vertical nav actions -->
         <!-- Show toggle collapsible in >md and close button in <md -->

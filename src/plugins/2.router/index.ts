@@ -9,6 +9,9 @@ import { setupGuards } from './guards'
 export const router = createRouter({
   history: createWebHistory('/'),
   routes: [
+    // Must come first: both layout groups below are mounted at '/', and the first
+    // one would otherwise match the bare root and render an empty sign-in layout.
+    { path: '/', redirect: { name: 'dashboard' } },
     {
       path: '/',
       component: () => import('@/layouts/AuthLayout.vue'),
@@ -22,7 +25,6 @@ export const router = createRouter({
       path: '/',
       component: () => import('@/layouts/DefaultLayout.vue'),
       children: [
-        { path: '', redirect: { name: 'dashboard' } },
         { path: 'dashboard', name: 'dashboard', component: () => import('@/views/pages/Dashboard.vue'), meta: { title: 'Dashboard' } },
         { path: 'users', name: 'users', component: () => import('@/views/pages/users/UserList.vue'), meta: { title: 'Users', permission: 'users.view' } },
         { path: 'users/:id', name: 'user', component: () => import('@/views/pages/users/UserDetail.vue'), meta: { title: 'User', permission: 'users.view' } },

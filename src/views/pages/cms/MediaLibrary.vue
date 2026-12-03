@@ -9,6 +9,7 @@ const headers = [
   { title: 'Title', key: 'title', sortable: true },
   { title: 'Size', key: 'size_bytes', sortable: true },
   { title: 'Dimensions', key: 'dimensions', sortable: false },
+  { title: 'Gallery', key: 'in_gallery', sortable: false },
   { title: 'Uploaded', key: 'created_at', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
@@ -31,8 +32,19 @@ const doUpload = async () => {
 const edit = ref<Record<string, any> | null>(null)
 const saveEdit = async () => {
   if (!edit.value) return
-  const res = await run(() => api.put(`/cms/media/${edit.value!.id}`, { title: edit.value!.title, alt_text: edit.value!.alt_text }), 'Saved.')
+  const res = await run(() => api.put(`/cms/media/${edit.value!.id}`, {
+    title: edit.value!.title,
+    alt_text: edit.value!.alt_text,
+    in_gallery: !!edit.value!.in_gallery,
+    gallery_position: Number(edit.value!.gallery_position ?? 0),
+  }), 'Saved.')
   if (res) { edit.value = null; load() }
+}
+// One-click "show in public gallery" from the list.
+const toggleGallery = async (item: Record<string, any>) => {
+  const next = !item.in_gallery
+  const res = await run(() => api.put(`/cms/media/${item.id}`, { title: item.title, alt_text: item.alt_text, in_gallery: next }), next ? 'Shown in the public gallery.' : 'Removed from the public gallery.')
+  if (res) item.in_gallery = next
 }
 const removing = ref<Record<string, any> | null>(null)
 const remove = async () => {
@@ -72,6 +84,9 @@ const copy = async (url: string) => {
       <template #item.title="{ item }"><div class="font-weight-medium">{{ item.title }}</div><div class="text-caption text-medium-emphasis">{{ item.alt_text || 'No alt text' }}</div></template>
       <template #item.size_bytes="{ item }">{{ kb(item.size_bytes) }}</template>
       <template #item.dimensions="{ item }">{{ item.width }} × {{ item.height }}</template>
+      <template #item.in_gallery="{ item }">
+        <VSwitch :model-value="!!item.in_gallery" color="primary" density="compact" hide-details inset :aria-label="`Show ${item.title} in the public gallery`" @update:model-value="toggleGallery(item)" />
+      </template>
       <template #item.created_at="{ item }">{{ fmt(item.created_at) }}</template>
       <template #item.actions="{ item }">
         <div class="d-flex justify-end">
@@ -88,7 +103,9 @@ const copy = async (url: string) => {
       <VCardText class="d-flex flex-column gap-4">
         <VImg :src="edit.url" max-height="200" />
         <VTextField v-model="edit.title" label="Title" />
-        <VTextField v-model="edit.alt_text" label="Alt text" />
+        <VTextField v-model="edit.alt_text" label="Alt text" hint="Describe the image for screen readers." persistent-hint />
+        <VSwitch v-model="edit.in_gallery" color="primary" label="Show in public gallery (/gallery)" hide-details inset />
+        <VTextField v-if="edit.in_gallery" v-model.number="edit.gallery_position" type="number" min="0" label="Gallery order (lower first)" />
       </VCardText>
       <VCardActions><VSpacer /><VBtn variant="text" @click="edit = null">Cancel</VBtn><VBtn color="primary" variant="flat" :loading="busy" @click="saveEdit">Save</VBtn></VCardActions>
     </VCard>

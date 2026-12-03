@@ -23,33 +23,56 @@ export const usePaged = <T = Record<string, any>>(
   const error = ref<ApiError | null>(null)
   const filters = reactive({ ...initialFilters })
   let lastRequest = 0
+  let inflight: { key: string; promise: Promise<void>; controller: AbortController } | null = null
 
-  const load = async () => {
-    const requestId = ++lastRequest
+  const run = async (requestId: number, path: string, params: Record<string, unknown>, signal: AbortSignal) => {
     loading.value = true
     error.value = null
     try {
-      const sort = sortBy.value[0]
-      const params = Object.fromEntries(Object.entries({
-        ...filters,
-        page: page.value,
-        per_page: perPage.value,
-        sort: sort?.key,
-        direction: sort ? (sort.order === 'asc' ? 'asc' : 'desc') : undefined,
-      }).filter(([, v]) => (v as unknown) !== '' && v !== null && v !== undefined))
-      const res = (await api.get(typeof url === 'function' ? url() : url, { params })).data
+      const res = (await api.get(path, { params, signal })).data
       if (requestId !== lastRequest) return // a newer request superseded this one
       items.value = res.data
       total.value = res.meta?.total ?? res.data.length
     }
     catch (e) {
-      if (requestId !== lastRequest) return
+      if (requestId !== lastRequest || signal.aborted) return
       error.value = toApiError(e)
       items.value = []
     }
     finally {
       if (requestId === lastRequest) loading.value = false
     }
+  }
+
+  /**
+   * Loads the current page. An identical request already in flight is reused
+   * (the table emits `update:options` on mount while the page also calls
+   * `load()`), and a superseded request is cancelled instead of left running.
+   */
+  const load = (): Promise<void> => {
+    const sort = sortBy.value[0]
+    const params = Object.fromEntries(Object.entries({
+      ...filters,
+      page: page.value,
+      per_page: perPage.value,
+      sort: sort?.key,
+      direction: sort ? (sort.order === 'asc' ? 'asc' : 'desc') : undefined,
+    }).filter(([, v]) => (v as unknown) !== '' && v !== null && v !== undefined))
+    const path = typeof url === 'function' ? url() : url
+    const key = `${path}?${JSON.stringify(params)}`
+    if (inflight?.key === key)
+      return inflight.promise
+
+    inflight?.controller.abort()
+    const controller = new AbortController()
+    const requestId = ++lastRequest
+    const promise = run(requestId, path, params, controller.signal).finally(() => {
+      if (inflight?.promise === promise)
+        inflight = null
+    })
+    inflight = { key, promise, controller }
+
+    return promise
   }
 
   /** VDataTableServer @update:options — page/size/sort changed. */
