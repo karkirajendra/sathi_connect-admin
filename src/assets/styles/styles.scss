@@ -400,3 +400,7 @@ body.v-theme--dark .custom-table-wrapper,
     padding-inline: 0.65rem;
   }
 }
+
+// Theme-aware tints (work in light and dark): use instead of bg-grey-lighten-* / bg-*-lighten-5.
+.bg-subtle { background-color: rgba(var(--v-theme-on-surface), 0.04) !important; }
+.bg-warning-subtle { background-color: rgba(var(--v-theme-warning), 0.12) !important; }

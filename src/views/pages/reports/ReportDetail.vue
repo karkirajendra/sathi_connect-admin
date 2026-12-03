@@ -79,7 +79,7 @@ const isOpen = computed(() => ['open', 'investigating'].includes(report.value?.s
             <VBtn prepend-icon="ri-eye-line" :loading="busy" @click="loadEvidence">View evidence</VBtn>
           </VCardText>
           <VCardText v-else-if="evidence.type === 'message'">
-            <div v-for="m in evidence.messages" :key="m.id" class="pa-3 mb-2 rounded" :class="m.id === evidence.reported_message_id ? 'bg-warning-lighten-5 border border-warning' : 'bg-grey-lighten-4'">
+            <div v-for="m in evidence.messages" :key="m.id" class="pa-3 mb-2 rounded" :class="m.id === evidence.reported_message_id ? 'bg-warning-subtle border border-warning' : 'bg-subtle'">
               <div class="text-sm text-medium-emphasis">@{{ m.sender.username }} · {{ fmt(m.created_at) }} <VChip v-if="m.deleted_by_sender" size="x-small" class="ms-1">deleted by sender</VChip></div>
               <div style="white-space: pre-wrap">{{ m.body }}</div>
             </div>

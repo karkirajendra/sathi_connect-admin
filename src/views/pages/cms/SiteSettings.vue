@@ -118,7 +118,7 @@ const images = [
             <VRow>
               <VCol v-for="img in images" :key="img.slot" cols="12" md="4">
                 <VCard variant="outlined">
-                  <div class="d-flex align-center justify-center bg-grey-lighten-4" style="block-size: 140px">
+                  <div class="d-flex align-center justify-center bg-subtle" style="block-size: 140px">
                     <VImg v-if="form[img.key]" :src="form[img.key]" max-height="110" max-width="220" contain />
                     <span v-else class="text-medium-emphasis text-caption">Default SathiConnect mark</span>
                   </div>
