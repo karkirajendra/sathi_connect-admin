@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MapPicker from '@/components/MapPicker.vue'
 import { useAuthStore } from '@/store/auth'
 
 const route = useRoute()
@@ -34,6 +35,13 @@ const save = async () => {
     : await run(() => api.post(`/catalog/${catalog.value}`, payload), 'Created.')
   if (ok) { editing.value = null; await load() }
 }
+// Map picker for meeting places: search or click to set coordinates.
+const picked = computed<[number, number] | null>(() =>
+  typeof form.latitude === 'number' && typeof form.longitude === 'number' ? [form.latitude, form.longitude] : null)
+const mapCenter = computed<[number, number]>(() => picked.value ?? [27.7, 85.32])
+const pickPoint = (point: [number, number]) => { form.latitude = point[0]; form.longitude = point[1] }
+const usePlaceName = (place: { name: string }) => { if (!form.name) form.name = place.name }
+
 const setActive = async (row: Record<string, any>) => {
   if (await run(() => api.post(`/catalog/${catalog.value}/${row.id}/${row.is_active ? 'archive' : 'restore'}`), row.is_active ? 'Archived: hidden from new use, history kept.' : 'Restored.'))
     await load()
@@ -59,7 +67,7 @@ const setActive = async (row: Record<string, any>) => {
       </template>
     </VDataTableServer>
 
-    <VDialog :model-value="editing !== null" max-width="520" @update:model-value="v => !v && (editing = null)">
+    <VDialog :model-value="editing !== null" :max-width="catalog === 'locations' ? 680 : 520" @update:model-value="v => !v && (editing = null)">
       <VCard :title="editing?.id ? 'Edit entry' : 'New entry'">
         <VCardText class="d-flex flex-column gap-4">
           <VTextField v-model="form.name" label="Name" />
@@ -70,6 +78,7 @@ const setActive = async (row: Record<string, any>) => {
               <VTextField v-model.number="form.latitude" type="number" step="0.000001" label="Latitude" />
               <VTextField v-model.number="form.longitude" type="number" step="0.000001" label="Longitude" />
             </div>
+            <MapPicker searchable :center="mapCenter" :zoom="picked ? 15 : 12" :picked="picked" height="260px" @pick="pickPoint" @place="usePlaceName" />
             <VAlert type="info" variant="tonal" density="compact">Public meeting places only, never home addresses. Places used by upcoming activities cannot be moved.</VAlert>
           </template>
         </VCardText>

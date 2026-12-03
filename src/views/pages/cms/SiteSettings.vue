@@ -21,7 +21,7 @@ const groups: Record<string, string[]> = {
   general: ['site_name', 'tagline', 'description', 'copyright_text', 'registration_open', 'announcement'],
   contact: ['contact_email', 'contact_phone', 'support_phone', 'address', 'facebook_url', 'instagram_url', 'tiktok_url', 'youtube_url', 'x_url', 'linkedin_url', 'whatsapp_number', 'viber_number'],
   seo: ['seo_title', 'seo_description', 'seo_keywords', 'cookie_notice_enabled', 'cookie_notice_text'],
-  map: ['map_tile_url', 'map_attribution', 'map_default_lat', 'map_default_lng', 'map_default_zoom', 'near_me_enabled', 'near_me_radius_km'],
+  map: ['map_tile_url', 'map_attribution', 'map_default_lat', 'map_default_lng', 'map_default_zoom', 'near_me_enabled', 'near_me_radius_km', 'place_search_enabled'],
 }
 
 const save = async (group: string) => {
@@ -161,10 +161,11 @@ const images = [
                 <VDivider class="my-4" />
                 <VSwitch v-model="form.near_me_enabled" color="primary" label="Offer “Near me” to members" hint="The browser asks permission once; the location is used only on the device to sort nearby places and is never stored." persistent-hint />
                 <VSlider v-model="form.near_me_radius_km" class="mt-4" label="Near-me radius (km)" :min="1" :max="50" :step="1" thumb-label :disabled="!form.near_me_enabled" hide-details />
+                <VSwitch v-model="form.place_search_enabled" class="mt-4" color="primary" label="Place search on member maps" hint="Members can search towns and landmarks on maps. Searches go through this server to OpenStreetMap Nominatim; they are cached but never stored with the member or logged." persistent-hint />
               </VCol>
               <VCol cols="12" md="7">
                 <div class="text-caption text-medium-emphasis mb-2">Click the map to set the default centre (Kathmandu Valley by default).</div>
-                <MapPicker :center="center" :zoom="form.map_default_zoom" :tile-url="form.map_tile_url" :attribution="form.map_attribution" :picked="center" height="380px" @pick="pickCenter" />
+                <MapPicker searchable :center="center" :zoom="form.map_default_zoom" :tile-url="form.map_tile_url" :attribution="form.map_attribution" :picked="center" height="380px" @pick="pickCenter" />
               </VCol>
             </VRow>
           </VCardText>
