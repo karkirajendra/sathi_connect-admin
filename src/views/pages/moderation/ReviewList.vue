@@ -34,6 +34,9 @@ const toggle = async (reason: string) => {
 
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" @update:options="onOptions">
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.rating="{ item }">
         <div class="d-flex align-center gap-1 text-no-wrap">
           <VIcon icon="ri-star-fill" size="16" :color="item.rating >= 4 ? 'warning' : item.rating <= 2 ? 'error' : 'secondary'" />

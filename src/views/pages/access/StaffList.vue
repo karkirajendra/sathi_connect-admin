@@ -49,6 +49,9 @@ const saveRoles = async () => {
     </div>
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" @update:options="onOptions">
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.full_name="{ item }"><PersonCell :name="item.full_name" :sub="`@${item.username} · ${item.email}`" color="secondary" /></template>
       <template #item.roles="{ item }">
         <div class="d-flex flex-wrap gap-1">

@@ -61,6 +61,9 @@ onMounted(() => { const id = Number(route.query.open); if (id) open(id) })
       :headers="headers" :items="items" :items-length="total" :loading="loading" :must-sort="true"
       @update:options="onOptions"
     >
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.name="{ item }">
         <div class="d-flex align-center gap-2">
           <span v-if="item.status === 'new'" class="unread-dot" aria-label="Unread" />

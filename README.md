@@ -16,4 +16,8 @@ npm run typecheck
 - `src/views/pages`: dashboard, users, activities/rides, report cases (audited evidence), reviews, moderation history, catalogs, matching versions, staff, roles, audit log, analytics, account security.
 - `src/services/api.ts`: axios with cookies + XSRF. `src/store/auth.ts` mirrors `GET /auth/me`.
 
-Deliberately **not** ported from the consultancy: impersonation/"preview as", bearer-token auth, Firebase push, branding API, router tabs, remote Google Fonts, and all consultancy business modules.
+Deliberately **not** ported from the consultancy: bearer-token auth, Firebase push, branding API, router tabs, remote Google Fonts, and all consultancy business modules. The consultancy's "preview as" was not copied; SathiConnect has its own read-only **Login as member** (deviation D7 in `sathi_connect-web/docs/architecture.md`: fresh 2FA, a reason, 30 minutes at most, no private messages, audited).
+
+## UI conventions
+- Font: Inter, bundled locally (`@fontsource-variable/inter`); icons: Remix Icon (`ri-*`).
+- List pages use `PageHeader`, a `.filter-bar`, `VDataTableServer` with `PersonCell` / `DateCell` / `StatusChip`, and `TableEmpty` for the empty state. Shared table styles live in `src/assets/styles/_data-table.scss`.

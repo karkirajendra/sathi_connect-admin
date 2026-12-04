@@ -1,10 +1,12 @@
 <script setup lang="ts">
 const { api, run, busy, needsStepUp } = useAdminApi()
+const loaded = ref(false)
 const roles = ref<Record<string, any>[]>([])
 const permissions = ref<Record<string, any>[]>([])
 const load = async () => {
   roles.value = (await run(() => api.get('/roles')))?.data.data ?? []
   permissions.value = (await run(() => api.get('/permissions')))?.data.data ?? []
+  loaded.value = true
 }
 onMounted(load)
 
@@ -35,6 +37,7 @@ const modules = computed(() => [...new Set(permissions.value.map(p => p.module))
     <VTable>
       <thead><tr><th>Role</th><th>Permissions</th><th class="text-center">Staff</th><th>Status</th><th /></tr></thead>
       <tbody>
+        <tr v-if="!loaded"><td colspan="5" class="pa-0"><VSkeletonLoader type="table-row@4" /></td></tr>
         <tr v-for="r in roles" :key="r.id">
           <td style="min-inline-size: 220px">
             <div class="d-flex align-center gap-2 py-2">

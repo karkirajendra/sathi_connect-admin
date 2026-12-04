@@ -39,7 +39,10 @@ const upload = async (files: File | File[] | null) => {
         <VFileInput label="Upload image" accept="image/jpeg,image/png,image/webp" density="compact" hide-details prepend-icon="ri-upload-2-line" :loading="busy" style="max-inline-size: 280px" @update:model-value="upload" />
       </VCardText>
       <VCardText>
-        <VProgressLinear v-if="loading" indeterminate class="mb-3" />
+        <VRow v-if="loading && !items.length" dense aria-busy="true">
+          <VCol v-for="n in 8" :key="n" cols="6" sm="4" md="3"><VSkeletonLoader type="image, text" class="rounded border" /></VCol>
+        </VRow>
+        <VProgressLinear v-else-if="loading" indeterminate class="mb-3" />
         <div v-if="!loading && !items.length" class="text-medium-emphasis text-center py-8">No images yet — upload one above.</div>
         <VRow dense>
           <VCol v-for="m in items" :key="m.id" cols="6" sm="4" md="3">

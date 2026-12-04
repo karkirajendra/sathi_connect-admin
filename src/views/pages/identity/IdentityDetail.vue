@@ -107,6 +107,10 @@ const label = (s: string | null) => s ? s.replace(/_/g, ' ') : '—'
         </VCard>
       </VCol>
     </VRow>
+    <VRow v-else-if="!error" aria-busy="true" aria-label="Loading verification">
+      <VCol cols="12" md="4"><VSkeletonLoader type="card-avatar, list-item-two-line@3" class="rounded-lg border" /></VCol>
+      <VCol cols="12" md="8"><VSkeletonLoader type="heading, image, actions" class="rounded-lg border" /></VCol>
+    </VRow>
 
     <VDialog :model-value="!!preview" max-width="1000" @update:model-value="v => { if (!v) preview = null }">
       <VCard v-if="preview" :title="preview.label">

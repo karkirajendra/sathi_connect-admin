@@ -150,6 +150,9 @@ const titleOf = (item: Record<string, any>) => item.title ?? item.name ?? item.q
       :headers="headers" :items="items" :items-length="total" :loading="loading" :must-sort="true"
       @update:options="onOptions"
     >
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template v-for="c in def.columns" :key="c.key" #[`item.${c.key}`]="{ item }">
         <template v-if="c.kind === 'image'">
           <VAvatar rounded="lg" size="48" class="my-2" color="surface-variant"><VImg v-if="item.image_url" :src="item.image_url" cover /><VIcon v-else icon="ri-image-line" /></VAvatar>

@@ -30,6 +30,9 @@ const details = (c: Record<string, unknown> | null) => c ? Object.entries(c).map
 
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" density="compact" @update:options="onOptions">
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.occurred_at="{ item }"><DateCell :value="item.occurred_at" stacked /></template>
       <template #item.action="{ item }">
         <span class="audit-event" :class="`text-${areaColor[area(item.action)] ?? 'secondary'}`">{{ item.action }}</span>

@@ -41,6 +41,9 @@ const fill = (item: Record<string, any>) => { const c = capacity(item); return c
       v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total"
       :loading="loading" @update:options="onOptions"
     >
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.title="{ item }">
         <RouterLink :to="{ name: 'activity', params: { id: item.id } }" class="cell-link d-block py-2" style="max-inline-size: 320px">
           <div class="cell-primary text-truncate">{{ item.title }}</div>

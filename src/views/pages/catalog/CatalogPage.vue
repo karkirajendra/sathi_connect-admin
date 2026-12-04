@@ -62,6 +62,9 @@ const setActive = async (row: Record<string, any>) => {
     </div>
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" @update:options="onOptions">
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.name="{ item }"><span class="cell-primary">{{ item.name }}</span></template>
       <template #item.slug="{ item }"><code class="text-caption text-medium-emphasis">{{ item.slug }}</code></template>
       <template #item.kind="{ item }">

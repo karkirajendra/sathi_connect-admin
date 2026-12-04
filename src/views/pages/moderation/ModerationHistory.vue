@@ -28,6 +28,9 @@ const targetRoute = (t: { type: string; id: number }) => t.type === 'user' ? { n
     </div>
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" @update:options="onOptions">
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.action="{ item }">
         <div class="d-flex align-center gap-3">
           <VAvatar :color="meta[item.action]?.color ?? 'secondary'" variant="tonal" size="32" rounded="lg"><VIcon :icon="meta[item.action]?.icon ?? 'ri-hammer-line'" size="18" /></VAvatar>

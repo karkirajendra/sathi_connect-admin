@@ -173,5 +173,6 @@ const images = [
         </VWindowItem>
       </VWindow>
     </VCard>
+    <VSkeletonLoader v-else-if="!error" type="heading, divider, list-item-two-line@4, actions" class="rounded-lg border" aria-label="Loading settings" />
   </div>
 </template>

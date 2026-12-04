@@ -78,6 +78,9 @@ const copy = async (url: string) => {
       :headers="headers" :items="items" :items-length="total" :loading="loading" :must-sort="true"
       @update:options="onOptions"
     >
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.preview="{ item }"><VAvatar rounded="lg" size="56" class="my-2"><VImg :src="item.url" cover /></VAvatar></template>
       <template #item.title="{ item }">
         <div class="cell-primary">{{ item.title }}</div>

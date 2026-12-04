@@ -60,7 +60,10 @@ const copyCodes = () => copyText(codes.value.join('\n'))
           <code class="d-block mt-2 text-break">{{ setup.secret }}</code>
         </details>
       </div>
-      <VProgressCircular v-else-if="!error" indeterminate class="d-block mx-auto my-6" />
+      <div v-else-if="!error" class="d-flex flex-column align-center gap-3 mb-4" aria-busy="true" aria-label="Preparing your QR code">
+        <VSkeletonLoader type="image" width="200" height="200" class="rounded border" />
+        <VSkeletonLoader type="text" width="220" />
+      </div>
 
       <VForm v-if="setup" @submit.prevent="confirm">
         <VTextField v-model="code" label="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="mb-4" />

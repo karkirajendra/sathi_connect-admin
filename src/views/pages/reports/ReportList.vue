@@ -44,6 +44,9 @@ const reasonLabel = (r: string) => r.replace(/_/g, ' ').replace(/^\w/, c => c.to
       v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :headers="headers" :items="items" :items-length="total"
       :loading="loading" @update:options="onOptions"
     >
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.id="{ item }">
         <RouterLink :to="{ name: 'report', params: { id: item.id } }" class="cell-link"><span class="cell-primary tabular-nums">#{{ item.id }}</span></RouterLink>
       </template>

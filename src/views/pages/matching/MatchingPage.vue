@@ -48,7 +48,7 @@ const modeIcon: Record<string, string> = { friend: 'ri-user-heart-line', local: 
     </VAlert>
     <VRow>
       <VCol v-for="m in modes" :key="m" cols="12" md="6">
-        <VCard :loading="loading" class="h-100">
+        <VCard class="h-100">
           <PageHeader :title="`${m.charAt(0).toUpperCase()}${m.slice(1)} matching`" :icon="modeIcon[m] ?? 'ri-equalizer-line'" :count="byMode(m).length"
             subtitle="Each version is fixed once created; activate the one to use.">
             <template #actions><VBtn v-if="auth.can('matching.manage')" size="small" variant="tonal" prepend-icon="ri-add-line" @click="startDraft(m)">New version</VBtn></template>
@@ -56,6 +56,7 @@ const modeIcon: Record<string, string> = { friend: 'ri-user-heart-line', local: 
           <VTable>
             <thead><tr><th>Version</th><th>Weights</th><th>Status</th><th /></tr></thead>
             <tbody>
+              <tr v-if="loading && !byMode(m).length"><td colspan="4" class="pa-0"><VSkeletonLoader type="table-row@2" /></td></tr>
               <tr v-for="v in byMode(m)" :key="v.id">
                 <td><span class="cell-primary tabular-nums">v{{ v.version }}</span></td>
                 <td style="min-inline-size: 240px">

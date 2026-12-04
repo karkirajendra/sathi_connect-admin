@@ -76,11 +76,6 @@ export const isNavGroupActive = (children: (NavLink | NavGroup)[], router: Route
   })
 
 
-export const _setDirAttr = (dir: 'ltr' | 'rtl') => {
-  if (typeof document !== 'undefined')
-    document.documentElement.setAttribute('dir', dir)
-}
-
 export const hexToRgbColor = (hex: string) => {
   const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i
 
@@ -99,28 +94,6 @@ export const hexToRgbColor = (hex: string) => {
     return null
 
   return `${Number.parseInt(r, 16)},${Number.parseInt(g, 16)},${Number.parseInt(b, 16)}`
-}
-
-export const rgbaToHex = (rgba: string, forceRemoveAlpha = false) => {
-  const components = rgba
-    .replace(/^rgba?\(|\s+|\)$/g, '')
-    .split(',')
-    .map(part => part.trim())
-
-  const componentsToUse = forceRemoveAlpha ? components.slice(0, 3) : components
-
-  const numericValues = componentsToUse.map((part, index) => {
-    const value = Number.parseFloat(part)
-
-    return index === 3 ? Math.round(value * 255) : value
-  })
-
-  const hex = numericValues
-    .map(value => value.toString(16))
-    .map(piece => (piece.length === 1 ? `0${piece}` : piece))
-    .join('')
-
-  return `#${hex}`
 }
 
 export const switchToVerticalNavOnLtOverlayNavBreakpoint = () => {
@@ -151,87 +124,4 @@ export const getDynamicI18nProps = (key: string, tag = 'span') => {
     tag,
     scope: 'global',
   }
-}
-
-// utils/utils.ts
-export const convertFormData = (data: Record<string, any>): FormData => {
-  const formData = new FormData()
-
-  const fileKeys = [
-    'logo',
-    'fav_icon',
-    'app_logo',
-    'email_logo_image',
-    'footer_logo',
-    'login_bg_image',
-    'image',
-    'file',
-    'avatar',
-    'attachment',
-    'document',
-    'media',
-    'thumbnail',
-    'icon',
-    'banner',
-    'fav_icon_file',
-    'logo_file',
-    'app_logo_file',
-    'footer_logo_file',
-    'login_bg_image_file',
-    'email_logo_image_file',
-  ]
-
-  const append = (key: string, val: any) => {
-    if (val === undefined) return
-
-    if (val === null || val === '') {
-      if (fileKeys.includes(key) || key.endsWith('_file') || key.endsWith('_path')) {
-        return
-      }
-      formData.append(key, '')
-      
-      return
-    }
-
-    // File
-    if (val instanceof File) {
-      formData.append(key, val)
-      
-      return
-    }
-
-    // Array → key[]
-    if (Array.isArray(val)) {
-      if (val.length === 0) return // don’t append empty arrays
-      val.forEach(item => {
-        if (item instanceof File) formData.append(`${key}[]`, item)
-        else if (typeof item === 'object') formData.append(`${key}[]`, JSON.stringify(item))
-        else formData.append(`${key}[]`, String(item))
-      })
-      
-      return
-    }
-
-    // Booleans / numbers / strings
-    if (typeof val === 'boolean') {
-      formData.append(key, val ? '1' : '0')
-      
-      return
-    }
-
-    if (typeof val === 'number') {
-      formData.append(key, String(val))
-      
-      return
-    }
-
-    formData.append(key, String(val))
-  }
-
-  for (const [key, value] of Object.entries(data)) {
-    if (key === 'question_media' || (key === 'image' && !(value instanceof File))) continue // skip non-file image values (string URLs, path objects, null)
-    append(key, value)
-  }
-
-  return formData
 }

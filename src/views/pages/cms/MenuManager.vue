@@ -96,5 +96,8 @@ const err = (i: number, k: string) => errors.value[`items.${i}.${k}`]
         <VBtn color="primary" :loading="busy" @click="save">Save menu</VBtn>
       </div>
     </VCardText>
+    <VCardText v-else-if="!loadError" aria-busy="true">
+      <VSkeletonLoader type="list-item-two-line@3, actions" />
+    </VCardText>
   </VCard>
 </template>

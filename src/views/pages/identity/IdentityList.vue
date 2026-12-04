@@ -38,6 +38,9 @@ const waitingHours = (iso: string) => Math.floor((Date.now() - new Date(iso).get
       v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy"
       :headers="headers" :items="items" :items-length="total" :loading="loading" :must-sort="true" @update:options="onOptions"
     >
+      <template #loading>
+        <VSkeletonLoader type="table-row@6" />
+      </template>
       <template #item.id="{ item }"><span class="cell-primary tabular-nums">#{{ item.id }}</span></template>
       <template #item.user="{ item }">
         <PersonCell v-if="item.user" :name="item.user.name" :sub="`@${item.user.username} · ${item.user.email}`" :avatar="item.user.avatar_url"

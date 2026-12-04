@@ -6,10 +6,12 @@ const { api, run, busy, needsStepUp } = useAdminApi()
 
 const profile = reactive({ first_name: '', last_name: '', mobile: '' })
 const mfa = ref<Record<string, any> | null>(null)
+const loaded = ref(false)
 onMounted(async () => {
   const p = (await run(() => api.get('/profile')))?.data.data
   if (p) Object.assign(profile, { first_name: p.first_name, last_name: p.last_name, mobile: p.mobile ?? '' })
   mfa.value = (await run(() => api.get('/auth/mfa/status')))?.data.data ?? null
+  loaded.value = true
 })
 const saveProfile = async () => { if (await run(() => api.patch('/profile', profile), 'Profile saved.')) await auth.fetchMe() }
 
@@ -34,7 +36,8 @@ const regenerate = async () => {
   <VRow>
     <VCol cols="12" md="6">
       <VCard title="Profile" class="mb-6">
-        <VCardText class="d-flex flex-column gap-4">
+        <VCardText v-if="!loaded"><VSkeletonLoader type="list-item@3" /></VCardText>
+        <VCardText v-else class="d-flex flex-column gap-4">
           <div class="d-flex gap-4"><VTextField v-model="profile.first_name" label="First name" /><VTextField v-model="profile.last_name" label="Last name" /></div>
           <VTextField v-model="profile.mobile" label="Mobile (private, optional)" />
           <VTextField :model-value="auth.admin?.email" label="Email" disabled hint="Change via a verified email flow" persistent-hint />
@@ -56,7 +59,8 @@ const regenerate = async () => {
     <VCol cols="12" md="6">
       <VCard title="Two-factor authentication">
         <VCardText>
-          <div class="d-flex align-center gap-3 mb-4">
+          <VSkeletonLoader v-if="!loaded" type="text" width="70%" class="mb-4" />
+          <div v-else class="d-flex align-center gap-3 mb-4">
             <StatusChip :status="mfa?.enabled ? 'active' : 'pending'" />
             <span>Mandatory for administrators. {{ mfa?.recovery_codes_remaining ?? '…' }} recovery codes left.</span>
           </div>
