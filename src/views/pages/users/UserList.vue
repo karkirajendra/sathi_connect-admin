@@ -8,7 +8,7 @@ const router = useRouter()
 const addOpen = ref(false)
 const loginAs = ref<{ id: number; name: string } | null>(null)
 const loginAsOpen = computed({ get: () => loginAs.value !== null, set: v => { if (!v) loginAs.value = null } })
-const { items, total, meta, page, perPage, sortBy, loading, error, filters, load, onOptions } = usePaged('/users', { q: '', active: null, verified: null, identity: null }, [{ key: 'id', order: 'desc' }])
+const { items, total, meta, page, perPage, sortBy, loading, error, filters, load, onOptions } = usePaged('/users', { q: '', status: null, verified: null, identity: null }, [{ key: 'id', order: 'desc' }])
 onMounted(load)
 
 const headers = [
@@ -23,11 +23,12 @@ const headers = [
 ]
 
 type Card = { key: string; label: string; icon: string; color: string; apply?: () => void; active?: () => boolean }
-const resetFilters = () => { filters.active = null; filters.identity = null; filters.verified = null }
+const resetFilters = () => { filters.status = null; filters.identity = null; filters.verified = null }
 const cards: Card[] = [
-  { key: 'total', label: 'All members', icon: 'ri-group-line', color: 'primary', apply: resetFilters, active: () => filters.active === null && filters.identity === null },
-  { key: 'active', label: 'Active', icon: 'ri-user-follow-line', color: 'success', apply: () => { resetFilters(); filters.active = 1 }, active: () => filters.active === 1 },
-  { key: 'suspended', label: 'Suspended', icon: 'ri-forbid-line', color: 'error', apply: () => { resetFilters(); filters.active = 0 }, active: () => filters.active === 0 },
+  { key: 'total', label: 'All members', icon: 'ri-group-line', color: 'primary', apply: resetFilters, active: () => filters.status === null && filters.identity === null },
+  { key: 'active', label: 'Active', icon: 'ri-user-follow-line', color: 'success', apply: () => { resetFilters(); filters.status = 'active' }, active: () => filters.status === 'active' },
+  { key: 'suspended', label: 'Suspended', icon: 'ri-forbid-line', color: 'error', apply: () => { resetFilters(); filters.status = 'suspended' }, active: () => filters.status === 'suspended' },
+  { key: 'closed', label: 'Closed', icon: 'ri-user-unfollow-line', color: 'secondary', apply: () => { resetFilters(); filters.status = 'closed' }, active: () => filters.status === 'closed' },
   { key: 'identity_verified', label: 'ID verified', icon: 'ri-shield-check-line', color: 'info', apply: () => { resetFilters(); filters.identity = 'verified' }, active: () => filters.identity === 'verified' },
   { key: 'identity_pending', label: 'ID waiting review', icon: 'ri-time-line', color: 'warning', apply: () => { resetFilters(); filters.identity = 'pending' }, active: () => filters.identity === 'pending' },
   { key: 'new_this_week', label: 'New this week', icon: 'ri-user-add-line', color: 'secondary' },
@@ -64,7 +65,7 @@ const cards: Card[] = [
 
       <div class="filter-bar">
         <VTextField v-model="filters.q" class="filter-bar__search" prepend-inner-icon="ri-search-line" placeholder="Search username, email or name" density="compact" hide-details clearable />
-        <VSelect v-model="filters.active" :items="[{ title: 'Any status', value: null }, { title: 'Active', value: 1 }, { title: 'Suspended', value: 0 }]" density="compact" hide-details style="min-inline-size: 150px" />
+        <VSelect v-model="filters.status" :items="[{ title: 'Any status', value: null }, { title: 'Active', value: 'active' }, { title: 'Suspended', value: 'suspended' }, { title: 'Closed', value: 'closed' }]" density="compact" hide-details style="min-inline-size: 150px" />
         <VSelect v-model="filters.identity" :items="[{ title: 'Any identity', value: null }, { title: 'ID verified', value: 'verified' }, { title: 'ID waiting review', value: 'pending' }, { title: 'ID not verified', value: 'unverified' }]" density="compact" hide-details style="min-inline-size: 180px" />
         <VSelect v-model="filters.verified" :items="[{ title: 'Any email', value: null }, { title: 'Email verified', value: 1 }, { title: 'Email unverified', value: 0 }]" density="compact" hide-details style="min-inline-size: 170px" />
       </div>
