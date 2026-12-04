@@ -16,6 +16,7 @@ export const usePaged = <T = Record<string, any>>(
 ) => {
   const items = ref<T[]>([]) as Ref<T[]>
   const total = ref(0)
+  const meta = ref<Record<string, any>>({})
   const page = ref(1)
   const perPage = ref(20)
   const sortBy = ref<SortItem[]>(initialSort)
@@ -33,6 +34,7 @@ export const usePaged = <T = Record<string, any>>(
       if (requestId !== lastRequest) return // a newer request superseded this one
       items.value = res.data
       total.value = res.meta?.total ?? res.data.length
+      meta.value = res.meta ?? {}
     }
     catch (e) {
       if (requestId !== lastRequest || signal.aborted) return
@@ -85,5 +87,5 @@ export const usePaged = <T = Record<string, any>>(
 
   watchDebounced(filters, () => { page.value = 1; load() }, { debounce: 300, deep: true })
 
-  return { items, total, page, perPage, sortBy, loading, error, filters, load, onOptions }
+  return { items, total, meta, page, perPage, sortBy, loading, error, filters, load, onOptions }
 }

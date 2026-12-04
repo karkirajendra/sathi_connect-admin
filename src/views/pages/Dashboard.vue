@@ -83,6 +83,9 @@ const domainCards = computed<DomainCard[]>(() => {
       rows: [
         { label: 'Active', value: Number(u.active), dot: 'success' },
         { label: 'New (7 days)', value: Number(u.new_last_7_days), dot: 'primary' },
+        { label: 'Seen in last 24 h', value: Number(u.active_last_24h ?? 0), dot: 'info' },
+        { label: 'ID verified', value: Number(u.identity_verified ?? 0), dot: 'success' },
+        { label: 'ID waiting for review', value: Number(u.identity_pending ?? 0), dot: 'warning' },
         { label: 'Unverified', value: Number(u.unverified), dot: 'warning' },
         { label: 'Suspended', value: Number(u.suspended), dot: 'error' },
       ],
@@ -141,6 +144,21 @@ const domainCards = computed<DomainCard[]>(() => {
 
   return cards
 })
+
+interface EngagementTile { key: string; label: string; hint: string; icon: string; color: string }
+const engagementTiles: EngagementTile[] = [
+  { key: 'plans_next_7_days', label: 'Plans this week', hint: 'Published, next 7 days', icon: 'ri-calendar-event-line', color: 'primary' },
+  { key: 'messages_24h', label: 'Messages (24 h)', hint: 'Count only, never content', icon: 'ri-chat-3-line', color: 'info' },
+  { key: 'trip_updates_24h', label: 'Trip updates (24 h)', hint: 'Leaving / late / arrived', icon: 'ri-steering-2-line', color: 'success' },
+  { key: 'active_ride_series', label: 'Repeating rides', hint: 'Active weekly series', icon: 'ri-repeat-line', color: 'primary' },
+  { key: 'live_trip_shares', label: 'Live trip shares', hint: 'Links not yet expired', icon: 'ri-share-forward-line', color: 'warning' },
+  { key: 'open_polls', label: 'Open polls', hint: 'Groups choosing a date', icon: 'ri-bar-chart-horizontal-line', color: 'info' },
+  { key: 'photos_30d', label: 'Photos (30 days)', hint: 'Shared after plans', icon: 'ri-image-line', color: 'success' },
+  { key: 'waitlisted', label: 'On waitlists', hint: 'Waiting for a spot', icon: 'ri-hourglass-line', color: 'warning' },
+  { key: 'saved_ride_alerts', label: 'Saved route alerts', hint: 'Notify on matching rides', icon: 'ri-notification-badge-line', color: 'primary' },
+  { key: 'push_devices', label: 'Push devices', hint: 'Browsers & phones', icon: 'ri-smartphone-line', color: 'secondary' },
+  { key: 'digest_subscribers', label: 'Weekly email', hint: 'Members opted in', icon: 'ri-mail-line', color: 'secondary' },
+]
 
 const segTotal = (segments: Segment[]) => segments.reduce((acc, s) => acc + Math.max(0, s.value), 0)
 const segPct = (val: number, total: number) => total > 0 ? Math.round((val / total) * 100) : 0
@@ -314,6 +332,30 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZon
         </VCol>
       </VRow>
 
+      <!-- Member activity (counts only) -->
+      <VCard v-if="data?.engagement">
+        <div class="d-flex flex-wrap align-center justify-space-between gap-2 px-5 pt-5">
+          <div>
+            <h5 class="text-h6 font-weight-bold">Member activity</h5>
+            <div class="text-caption text-medium-emphasis">How the community is using SathiConnect right now. Counts only.</div>
+          </div>
+        </div>
+        <VCardText>
+          <div class="engagement-grid">
+            <div v-for="t in engagementTiles" :key="t.key" class="engagement-tile">
+              <VAvatar :color="t.color" variant="tonal" rounded size="40">
+                <VIcon :icon="t.icon" size="20" />
+              </VAvatar>
+              <div class="min-w-0">
+                <div class="text-h6 font-weight-bold tabular-nums">{{ Number(data.engagement[t.key] ?? 0).toLocaleString() }}</div>
+                <div class="text-body-2 font-weight-medium">{{ t.label }}</div>
+                <div class="text-caption text-medium-emphasis">{{ t.hint }}</div>
+              </div>
+            </div>
+          </div>
+        </VCardText>
+      </VCard>
+
       <!-- Recent Audit Activity -->
       <VCard v-if="data.recent_audit">
         <div class="d-flex flex-wrap align-center justify-space-between gap-3 px-5 py-4 border-b">
@@ -385,6 +427,27 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZon
 </template>
 
 <style scoped lang="scss">
+.engagement-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+.engagement-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 12px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    border-color: rgba(var(--v-theme-primary), 0.4);
+    transform: translateY(-1px);
+  }
+}
+
 .dashboard-hero {
   background:
     radial-gradient(620px circle at 100% 0%, rgba(var(--v-theme-primary), 0.1), transparent 60%),
