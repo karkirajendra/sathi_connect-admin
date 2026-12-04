@@ -50,7 +50,7 @@ const submit = async () => {
         <template #prepend>
           <VAvatar color="info" variant="tonal" rounded><VIcon icon="ri-eye-line" /></VAvatar>
         </template>
-        <VCardTitle>View as member</VCardTitle>
+        <VCardTitle>Login as member</VCardTitle>
         <VCardSubtitle>{{ name }}</VCardSubtitle>
       </VCardItem>
       <VCardText class="d-flex flex-column gap-4">
@@ -69,7 +69,7 @@ const submit = async () => {
       <VCardActions class="px-6 pb-5">
         <VSpacer />
         <VBtn variant="text" @click="open = false">Cancel</VBtn>
-        <VBtn color="info" variant="flat" prepend-icon="ri-eye-line" :disabled="reason.trim().length < 3" :loading="loading" @click="submit">Open staff view</VBtn>
+        <VBtn color="info" variant="flat" prepend-icon="ri-login-box-line" :disabled="reason.trim().length < 3" :loading="loading" @click="submit">Login as member</VBtn>
       </VCardActions>
     </VCard>
   </VDialog>

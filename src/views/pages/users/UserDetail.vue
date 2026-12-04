@@ -3,13 +3,17 @@ import { toApiError, type ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/auth'
 import MemberPasswordDialog from '@/components/users/MemberPasswordDialog.vue'
 import ViewAsMemberDialog from '@/components/users/ViewAsMemberDialog.vue'
+import MemberFormDialog from '@/components/users/MemberFormDialog.vue'
+import StepUpDialog from '@/components/StepUpDialog.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
-const { api, run, busy } = useAdminApi()
+const { api, run, busy, needsStepUp } = useAdminApi()
 const user = ref<Record<string, any> | null>(null)
 const error = ref<ApiError | null>(null)
-const dialog = ref<'suspend' | 'restore' | null>(null)
+const dialog = ref<'suspend' | 'restore' | 'close' | null>(null)
+const editOpen = ref(false)
+let pendingReason = ''
 const passwordOpen = ref(false)
 const viewAsOpen = ref(false)
 const tab = ref('profile')
@@ -28,11 +32,24 @@ const load = async () => {
 onMounted(load)
 watch(() => route.params.id, () => { user.value = null; load() })
 
+const messages = {
+  suspend: 'Account suspended. Sessions revoked and future hosting cancelled.',
+  restore: 'Account restored.',
+  close: 'Account deleted (closed). History is kept for moderation.',
+}
 const act = async (reason: string) => {
   const action = dialog.value!
-  const ok = await run(() => api.post(`/users/${route.params.id}/${action}`, { reason }), action === 'suspend' ? 'Account suspended. Sessions revoked and future hosting cancelled.' : 'Account restored.')
+  pendingReason = reason
+  const ok = await run(
+    () => action === 'close'
+      ? api.delete(`/users/${route.params.id}`, { data: { reason } })
+      : api.post(`/users/${route.params.id}/${action}`, { reason }),
+    messages[action],
+  )
   if (ok) { dialog.value = null; await load() }
 }
+// Deleting needs a fresh 2FA code; retry once it is confirmed.
+const retryAfterStepUp = () => { if (dialog.value) act(pendingReason) }
 
 const tz = 'Asia/Kathmandu'
 const fmt = (d: string | null) => d ? new Date(d).toLocaleString('en-GB', { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' }) : '—'
@@ -118,12 +135,14 @@ const canManage = computed(() => user.value && !user.value.closed)
             </div>
 
             <div v-if="canManage" class="d-flex flex-wrap gap-2 pb-1">
-              <VBtn v-if="auth.can('users.impersonate') && user.is_active" color="info" variant="tonal" prepend-icon="ri-eye-line" @click="viewAsOpen = true">View as member</VBtn>
+              <VBtn v-if="auth.can('users.impersonate') && user.is_active" color="info" variant="flat" prepend-icon="ri-login-box-line" @click="viewAsOpen = true">Login as member</VBtn>
+              <VBtn v-if="auth.can('users.manage')" color="primary" variant="tonal" prepend-icon="ri-edit-line" @click="editOpen = true">Edit</VBtn>
               <VBtn v-if="auth.can('users.password')" color="warning" variant="tonal" prepend-icon="ri-key-2-line" @click="passwordOpen = true">Change password</VBtn>
               <template v-if="auth.can('users.suspend')">
                 <VBtn v-if="user.is_active" color="error" variant="tonal" prepend-icon="ri-forbid-line" @click="dialog = 'suspend'">Suspend</VBtn>
                 <VBtn v-else color="success" variant="tonal" prepend-icon="ri-refresh-line" @click="dialog = 'restore'">Restore</VBtn>
               </template>
+              <VBtn v-if="auth.can('users.manage')" color="error" variant="text" prepend-icon="ri-delete-bin-line" @click="dialog = 'close'">Delete</VBtn>
             </div>
           </div>
 
@@ -322,15 +341,18 @@ const canManage = computed(() => user.value && !user.value.closed)
     </div>
 
     <ReasonDialog
-      :model-value="dialog !== null" :title="dialog === 'suspend' ? 'Suspend this account?' : 'Restore this account?'"
-      :confirm-text="dialog === 'suspend' ? 'Suspend' : 'Restore'" :color="dialog === 'suspend' ? 'error' : 'success'" :loading="busy"
+      :model-value="dialog !== null" :title="{ suspend: 'Suspend this account?', restore: 'Restore this account?', close: 'Delete this account?' }[dialog ?? 'suspend']"
+      :confirm-text="{ suspend: 'Suspend', restore: 'Restore', close: 'Delete account' }[dialog ?? 'suspend']" :color="dialog === 'restore' ? 'success' : 'error'" :loading="busy"
       @update:model-value="v => !v && (dialog = null)" @confirm="act"
     >
       <p v-if="dialog === 'suspend'">All sessions end immediately, future hosted activities are cancelled and future seats are released. History is kept.</p>
-      <p v-else>The account can sign in again. Cancelled activities and bookings are not restored.</p>
+      <p v-else-if="dialog === 'restore'">The account can sign in again. Cancelled activities and bookings are not restored.</p>
+      <p v-else>The member is signed out and can no longer sign in. Their future plans are cancelled, seats released and connections ended. History stays for moderation and the audit log. This cannot be undone from the portal.</p>
     </ReasonDialog>
     <MemberPasswordDialog v-if="user" v-model="passwordOpen" :user-id="user.id" :email="user.email" :name="user.full_name" @done="load" />
     <ViewAsMemberDialog v-if="user" v-model="viewAsOpen" :user-id="user.id" :name="user.full_name" />
+    <MemberFormDialog v-if="user" v-model="editOpen" :member="user as any" @saved="load" />
+    <StepUpDialog v-model="needsStepUp" @confirmed="retryAfterStepUp" />
   </div>
 </template>
 

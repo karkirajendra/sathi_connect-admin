@@ -1,4 +1,13 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/store/auth'
+import MemberFormDialog from '@/components/users/MemberFormDialog.vue'
+import ViewAsMemberDialog from '@/components/users/ViewAsMemberDialog.vue'
+
+const auth = useAuthStore()
+const router = useRouter()
+const addOpen = ref(false)
+const loginAs = ref<{ id: number; name: string } | null>(null)
+const loginAsOpen = computed({ get: () => loginAs.value !== null, set: v => { if (!v) loginAs.value = null } })
 const { items, total, meta, page, perPage, sortBy, loading, error, filters, load, onOptions } = usePaged('/users', { q: '', active: null, verified: null, identity: null }, [{ key: 'id', order: 'desc' }])
 onMounted(load)
 
@@ -65,7 +74,10 @@ const cards: Card[] = [
           </div>
           <div class="text-caption text-medium-emphasis">Public member accounts. Credentials and MFA secrets are never shown.</div>
         </div>
-        <VBtn size="small" variant="tonal" prepend-icon="ri-refresh-line" :loading="loading" @click="load">Refresh</VBtn>
+        <div class="d-flex gap-2">
+          <VBtn size="small" variant="tonal" prepend-icon="ri-refresh-line" :loading="loading" @click="load">Refresh</VBtn>
+          <VBtn v-if="auth.can('users.manage')" size="small" color="primary" prepend-icon="ri-user-add-line" @click="addOpen = true">Add member</VBtn>
+        </div>
       </div>
 
       <VCardText class="d-flex flex-wrap align-center gap-3 py-4">
@@ -108,10 +120,22 @@ const cards: Card[] = [
         <template #item.created_at="{ item }"><span class="text-body-2">{{ fmtDate(item.created_at) }}</span></template>
         <template #item.last_login_at="{ item }"><span class="text-body-2">{{ ago(item.last_login_at) }}</span></template>
         <template #item.actions="{ item }">
-          <VBtn size="small" variant="tonal" append-icon="ri-arrow-right-s-line" :to="{ name: 'user', params: { id: item.id } }">View</VBtn>
+          <div class="d-flex justify-end align-center gap-1">
+            <VBtn
+              v-if="auth.can('users.impersonate') && item.is_active && !item.closed" size="small" variant="text" color="info" icon="ri-login-box-line"
+              :aria-label="`Login as ${item.full_name}`" @click="loginAs = { id: item.id, name: item.full_name }"
+            >
+              <VIcon icon="ri-login-box-line" />
+              <VTooltip activator="parent" location="top">Login as member</VTooltip>
+            </VBtn>
+            <VBtn size="small" variant="tonal" append-icon="ri-arrow-right-s-line" :to="{ name: 'user', params: { id: item.id } }">View</VBtn>
+          </div>
         </template>
       </VDataTableServer>
     </VCard>
+
+    <MemberFormDialog v-model="addOpen" @saved="id => router.push({ name: 'user', params: { id } })" />
+    <ViewAsMemberDialog v-if="loginAs" v-model="loginAsOpen" :user-id="loginAs.id" :name="loginAs.name" />
   </div>
 </template>
 

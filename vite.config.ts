@@ -56,6 +56,8 @@ export default defineConfig(({ command }) => ({
     proxy: {
       // Same-origin for the browser; changeOrigin sets Host so Laravel binds the admin portal.
       '/api': { target: `http://${ADMIN_HOST}`, changeOrigin: true },
+      // Uploaded photos (member and staff avatars) live in Laravel's public storage.
+      '/storage': { target: `http://${ADMIN_HOST}`, changeOrigin: true },
     },
   },
   build: {
