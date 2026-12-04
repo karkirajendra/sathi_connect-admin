@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { copyText } from '@/utils/clipboard'
 import { api, toApiError } from '@/services/api'
 import { useToastStore } from '@/store/toast'
+import { generatePassword } from '@/utils/password'
 
 /**
  * Add a member, or edit an existing member's name, username, email and mobile.
@@ -18,7 +20,6 @@ const toast = useToastStore()
 const editing = computed(() => !!props.member)
 const blank = () => ({ first_name: '', middle_name: '', last_name: '', username: '', email: '', mobile: '' })
 const form = reactive(blank())
-const mode = ref<'generate' | 'type'>('generate')
 const password = ref('')
 const show = ref(false)
 const reason = ref('')
@@ -31,7 +32,7 @@ watch(open, v => {
   Object.assign(form, blank(), props.member
     ? { ...props.member, middle_name: props.member.middle_name ?? '', mobile: props.member.mobile ?? '' }
     : {})
-  mode.value = 'generate'; password.value = ''; show.value = false; reason.value = ''; errors.value = {}; error.value = ''
+  password.value = generatePassword(); show.value = true; reason.value = ''; errors.value = {}; error.value = ''
 })
 
 // Suggest a username from the name while adding (staff can still change it).
@@ -45,9 +46,13 @@ watch(open, v => { if (v) usernameTouched = editing.value })
 
 const emailChanged = computed(() => editing.value && form.email.trim().toLowerCase() !== props.member!.email.toLowerCase())
 const valid = computed(() => form.first_name.trim() && form.last_name.trim() && form.username.length >= 3 && form.email.includes('@')
-  && form.mobile.trim() && reason.value.trim().length >= 3 && (editing.value || mode.value === 'generate' || password.value.length >= 12))
+  && form.mobile.trim() && reason.value.trim().length >= 3 && (editing.value || password.value.length >= 12))
 
 const err = (k: string) => errors.value[k] ?? []
+const copyPassword = async () => {
+  if (await copyText(password.value)) toast.success('Password copied.')
+  else toast.error('Could not copy. Select the password and copy it instead.')
+}
 
 const submit = async () => {
   loading.value = true
@@ -61,8 +66,7 @@ const submit = async () => {
       emit('saved', res.data.data.id)
     }
     else {
-      body.generate = mode.value === 'generate'
-      if (mode.value === 'type') { body.password = password.value; body.password_confirmation = password.value }
+      Object.assign(body, { generate: false, password: password.value, password_confirmation: password.value })
       const res = await api.post('/users', body)
       toast.success(`Account created. Sign-in details were emailed to ${res.data.data.emailed_to}.`)
       emit('saved', res.data.data.id)
@@ -114,16 +118,19 @@ const submit = async () => {
 
         <template v-if="!editing">
           <div class="text-subtitle-2 mt-4 mb-2">Temporary password</div>
-          <VBtnToggle v-model="mode" mandatory divided density="comfortable" color="primary" variant="outlined" class="w-100 mb-3">
-            <VBtn value="generate" prepend-icon="ri-magic-line" class="flex-grow-1">Generate one</VBtn>
-            <VBtn value="type" prepend-icon="ri-keyboard-line" class="flex-grow-1">Type one</VBtn>
-          </VBtnToggle>
-          <VTextField
-            v-if="mode === 'type'" v-model="password" label="Temporary password" :type="show ? 'text' : 'password'" autocomplete="new-password"
-            :append-inner-icon="show ? 'ri-eye-off-line' : 'ri-eye-line'" hint="At least 12 characters" persistent-hint :error-messages="err('password')"
-            @click:append-inner="show = !show"
-          />
-          <p v-else class="text-body-2 text-medium-emphasis mb-0">A random password is created on the server and emailed only to the member.</p>
+          <div class="d-flex gap-2 align-start">
+            <VTextField
+              v-model="password" label="Temporary password" :type="show ? 'text' : 'password'" autocomplete="new-password"
+              :append-inner-icon="show ? 'ri-eye-off-line' : 'ri-eye-line'" hint="At least 12 characters. It is emailed to the member." persistent-hint
+              :error-messages="err('password')" @click:append-inner="show = !show"
+            />
+            <VBtn icon variant="tonal" color="primary" class="mt-1" aria-label="Generate a strong password" @click="password = generatePassword(); show = true">
+              <VIcon icon="ri-magic-line" /><VTooltip activator="parent">Generate a strong password</VTooltip>
+            </VBtn>
+            <VBtn icon variant="tonal" class="mt-1" :disabled="!password" aria-label="Copy password" @click="copyPassword">
+              <VIcon icon="ri-file-copy-line" /><VTooltip activator="parent">Copy</VTooltip>
+            </VBtn>
+          </div>
           <VAlert type="info" variant="tonal" density="compact" class="mt-3" icon="ri-mail-send-line">
             They must choose their own password and confirm they are 18 or older the first time they sign in.
           </VAlert>

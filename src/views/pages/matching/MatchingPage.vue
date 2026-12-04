@@ -38,6 +38,7 @@ const create = async () => {
 const activate = async (v: Record<string, any>) => {
   if (await run(() => api.post(`/matching-settings/${v.id}/activate`), `Version ${v.version} is now active for ${v.mode}.`)) await load()
 }
+const modeIcon: Record<string, string> = { friend: 'ri-user-heart-line', local: 'ri-walk-line', trip: 'ri-landscape-line', ride: 'ri-steering-2-line' }
 </script>
 
 <template>
@@ -47,17 +48,29 @@ const activate = async (v: Record<string, any>) => {
     </VAlert>
     <VRow>
       <VCol v-for="m in modes" :key="m" cols="12" md="6">
-        <VCard :title="`${m.charAt(0).toUpperCase()}${m.slice(1)} matching`" :loading="loading">
-          <template #append><VBtn v-if="auth.can('matching.manage')" size="small" variant="tonal" @click="startDraft(m)">New version</VBtn></template>
-          <VTable density="compact">
+        <VCard :loading="loading" class="h-100">
+          <PageHeader :title="`${m.charAt(0).toUpperCase()}${m.slice(1)} matching`" :icon="modeIcon[m] ?? 'ri-equalizer-line'" :count="byMode(m).length"
+            subtitle="Each version is fixed once created; activate the one to use.">
+            <template #actions><VBtn v-if="auth.can('matching.manage')" size="small" variant="tonal" prepend-icon="ri-add-line" @click="startDraft(m)">New version</VBtn></template>
+          </PageHeader>
+          <VTable>
             <thead><tr><th>Version</th><th>Weights</th><th>Status</th><th /></tr></thead>
             <tbody>
               <tr v-for="v in byMode(m)" :key="v.id">
-                <td>v{{ v.version }}</td>
-                <td class="text-sm"><span v-for="(w, f) in v.weights" :key="f" class="me-2">{{ String(f).replace('_', ' ') }} {{ w }}</span></td>
+                <td><span class="cell-primary tabular-nums">v{{ v.version }}</span></td>
+                <td style="min-inline-size: 240px">
+                  <div class="d-flex flex-column gap-1 py-2">
+                    <div v-for="(w, f) in v.weights" :key="f" class="weight-row">
+                      <span class="weight-row__label">{{ String(f).replace(/_/g, ' ') }}</span>
+                      <VProgressLinear :model-value="Number(w) * 100" :color="v.is_active ? 'primary' : 'secondary'" height="6" rounded />
+                      <span class="weight-row__value tabular-nums">{{ Number(w).toFixed(2) }}</span>
+                    </div>
+                  </div>
+                </td>
                 <td><StatusChip :status="v.is_active ? 'active' : 'archived'" /></td>
-                <td class="text-end"><VBtn v-if="!v.is_active && auth.can('matching.manage')" size="small" variant="text" @click="activate(v)">Activate</VBtn></td>
+                <td class="text-end"><VBtn v-if="!v.is_active && auth.can('matching.manage')" size="small" variant="tonal" prepend-icon="ri-play-circle-line" @click="activate(v)">Activate</VBtn></td>
               </tr>
+              <tr v-if="!byMode(m).length"><td colspan="4"><TableEmpty icon="ri-equalizer-line" title="No versions yet" /></td></tr>
             </tbody>
           </VTable>
         </VCard>
@@ -75,3 +88,15 @@ const activate = async (v: Record<string, any>) => {
     </VDialog>
   </div>
 </template>
+
+<style scoped lang="scss">
+.weight-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 110px 1fr 36px;
+
+  &__label { color: rgba(var(--v-theme-on-surface), 0.7); font-size: 0.75rem; text-transform: capitalize; }
+  &__value { font-size: 0.75rem; font-weight: 600; text-align: end; }
+}
+</style>

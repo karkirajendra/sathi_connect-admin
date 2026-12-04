@@ -58,10 +58,7 @@ const err = (i: number, k: string) => errors.value[`items.${i}.${k}`]
 
 <template>
   <VCard>
-    <VCardItem>
-      <VCardTitle class="d-flex align-center gap-2"><VIcon icon="ri-menu-2-line" />Menus</VCardTitle>
-      <VCardSubtitle class="text-wrap">Links in the website header and footer. Empty menus fall back to the built-in links.</VCardSubtitle>
-    </VCardItem>
+    <PageHeader title="Menus" icon="ri-menu-2-line" subtitle="Links in the website header and footer. Empty menus fall back to the built-in links." />
     <ErrorState :error="loadError" @retry="load" />
     <VTabs v-model="tab" class="px-4">
       <VTab v-for="m in menus" :key="m.location" :value="m.location">{{ labels[m.location] ?? m.location }}</VTab>
@@ -72,7 +69,7 @@ const err = (i: number, k: string) => errors.value[`items.${i}.${k}`]
         <VCol cols="12" md="6"><VTextField v-model="current.name" label="Menu name (internal)" :error-messages="errors.name" /></VCol>
         <VCol cols="12" md="6"><VSwitch v-model="current.is_active" label="Active" color="primary" inset /></VCol>
       </VRow>
-      <div v-if="!current.items.length" class="text-medium-emphasis py-4">No links — the website shows its built-in links here.</div>
+      <TableEmpty v-if="!current.items.length" icon="ri-links-line" title="No links yet" hint="The website shows its built-in links here until you add some." />
       <VCard v-for="(item, i) in current.items" :key="i" variant="outlined" class="mb-3">
         <VCardText>
           <VRow dense align="center">

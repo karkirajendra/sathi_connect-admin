@@ -26,8 +26,8 @@ export const router = createRouter({
       component: () => import('@/layouts/DefaultLayout.vue'),
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('@/views/pages/Dashboard.vue'), meta: { title: 'Dashboard' } },
-        { path: 'users', name: 'users', component: () => import('@/views/pages/users/UserList.vue'), meta: { title: 'Users', permission: 'users.view' } },
-        { path: 'users/:id', name: 'user', component: () => import('@/views/pages/users/UserDetail.vue'), meta: { title: 'User', permission: 'users.view' } },
+        { path: 'users', name: 'users', component: () => import('@/views/pages/users/UserList.vue'), meta: { title: 'Members', permission: 'users.view' } },
+        { path: 'users/:id', name: 'user', component: () => import('@/views/pages/users/UserDetail.vue'), meta: { title: 'Member', permission: 'users.view' } },
         { path: 'identity-verifications', name: 'identity-verifications', component: () => import('@/views/pages/identity/IdentityList.vue'), meta: { title: 'Identity verification', permission: 'identity.review' } },
         { path: 'identity-verifications/:id', name: 'identity-verification', component: () => import('@/views/pages/identity/IdentityDetail.vue'), meta: { title: 'Identity case', permission: 'identity.review' } },
         { path: 'activities', name: 'activities', component: () => import('@/views/pages/activities/ActivityList.vue'), meta: { title: 'Activities', permission: 'activities.moderate', rides: false } },

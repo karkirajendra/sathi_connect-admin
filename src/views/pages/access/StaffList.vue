@@ -5,10 +5,15 @@ const roles = ref<Record<string, any>[]>([])
 onMounted(async () => { load(); roles.value = (await run(() => api.get('/roles')))?.data.data ?? [] })
 
 const headers = [
-  { title: 'Staff', key: 'full_name', sortable: false }, { title: 'Roles', key: 'roles', sortable: false },
-  { title: 'MFA', key: 'is_mfa_enabled', sortable: false }, { title: 'Status', key: 'is_active', sortable: false }, { title: 'Last login', key: 'last_login_at', sortable: true },
+  { title: 'Staff member', key: 'full_name', sortable: false },
+  { title: 'Roles', key: 'roles', sortable: false },
+  { title: 'Two-factor', key: 'is_mfa_enabled', sortable: false },
+  { title: 'Status', key: 'is_active', sortable: false },
+  { title: 'Last sign-in', key: 'last_login_at', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
+const roleLabel = (n: string) => n.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
+const roleColor = (n: string) => n === 'super_admin' ? 'error' : n.includes('manager') ? 'warning' : 'primary'
 
 const invite = ref(false)
 const form = reactive({ email: '', first_name: '', last_name: '', username: '', role_ids: [] as number[] })
@@ -33,27 +38,40 @@ const saveRoles = async () => {
 </script>
 
 <template>
-  <VCard title="Staff" subtitle="Administrator accounts are separate from member accounts. No passwords are ever set or shown here.">
-    <VCardText class="d-flex flex-wrap gap-4 align-center">
-      <VTextField v-model="filters.q" prepend-inner-icon="ri-search-line" label="Search" clearable style="max-inline-size: 300px" />
-      <VSpacer />
-      <VBtn prepend-icon="ri-user-add-line" @click="invite = true">Invite staff</VBtn>
-    </VCardText>
+  <VCard>
+    <PageHeader title="Staff" icon="ri-team-line" :count="total" :loading="loading"
+      subtitle="Staff accounts are separate from member accounts. Staff passwords are never set or shown here." @refresh="load">
+      <template #actions><VBtn prepend-icon="ri-user-add-line" @click="invite = true">Invite staff</VBtn></template>
+    </PageHeader>
+    <div class="filter-bar">
+      <VTextField v-model="filters.q" class="filter-bar__search" prepend-inner-icon="ri-search-line" placeholder="Search name, username or email" density="compact" hide-details clearable />
+      <VSelect v-model="filters.active" :items="[{ title: 'Any status', value: null }, { title: 'Active', value: 1 }, { title: 'Suspended', value: 0 }]" density="compact" style="min-inline-size: 150px" />
+    </div>
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" @update:options="onOptions">
-      <template #item.full_name="{ item }"><div class="py-2"><div class="font-weight-medium">{{ item.full_name }}</div><div class="text-sm text-medium-emphasis">{{ item.email }}</div></div></template>
-      <template #item.roles="{ item }"><VChip v-for="r in item.roles" :key="r.id" size="small" class="me-1" color="primary" variant="tonal">{{ r.name.replace('_', ' ') }}</VChip></template>
-      <template #item.is_mfa_enabled="{ item }"><StatusChip :status="item.is_mfa_enabled ? 'active' : 'pending'" /></template>
+      <template #item.full_name="{ item }"><PersonCell :name="item.full_name" :sub="`@${item.username} · ${item.email}`" color="secondary" /></template>
+      <template #item.roles="{ item }">
+        <div class="d-flex flex-wrap gap-1">
+          <VChip v-for="r in item.roles" :key="r.id" size="small" :color="roleColor(r.name)" variant="tonal" label>{{ roleLabel(r.name) }}</VChip>
+        </div>
+      </template>
+      <template #item.is_mfa_enabled="{ item }">
+        <div class="d-flex align-center gap-1" :class="item.is_mfa_enabled ? 'text-success' : 'text-warning'">
+          <VIcon :icon="item.is_mfa_enabled ? 'ri-shield-keyhole-fill' : 'ri-shield-line'" size="18" />
+          <span class="text-body-2 font-weight-medium">{{ item.is_mfa_enabled ? 'Enrolled' : 'Not yet' }}</span>
+        </div>
+      </template>
       <template #item.is_active="{ item }"><StatusChip :status="item.is_active ? 'active' : 'suspended'" /></template>
-      <template #item.last_login_at="{ item }">{{ item.last_login_at ? new Date(item.last_login_at).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', dateStyle: 'medium', timeStyle: 'short' }) : '—' }}</template>
+      <template #item.last_login_at="{ item }"><DateCell :value="item.last_login_at" empty="Never" /></template>
+      <template #no-data><TableEmpty icon="ri-team-line" title="No staff match" hint="Clear the search or invite someone new." /></template>
       <template #item.actions="{ item }">
         <VMenu>
           <template #activator="{ props }"><IconBtn v-bind="props" aria-label="Staff actions"><VIcon icon="ri-more-2-line" /></IconBtn></template>
-          <VList density="compact">
-            <VListItem title="Change roles" @click="rolesFor = { staff: item, ids: item.roles.map((r: any) => r.id) }" />
-            <VListItem v-if="item.is_mfa_enabled" title="Reset two-factor" @click="action = { kind: 'reset-mfa', staff: item }" />
-            <VListItem v-if="item.is_active" title="Suspend" base-color="error" @click="action = { kind: 'suspend', staff: item }" />
-            <VListItem v-else title="Restore" @click="action = { kind: 'restore', staff: item }" />
+          <VList density="compact" min-width="200">
+            <VListItem prepend-icon="ri-user-settings-line" title="Change roles" @click="rolesFor = { staff: item, ids: item.roles.map((r: any) => r.id) }" />
+            <VListItem v-if="item.is_mfa_enabled" prepend-icon="ri-shield-keyhole-line" title="Reset two-factor" @click="action = { kind: 'reset-mfa', staff: item }" />
+            <VListItem v-if="item.is_active" prepend-icon="ri-forbid-line" title="Suspend" base-color="error" @click="action = { kind: 'suspend', staff: item }" />
+            <VListItem v-else prepend-icon="ri-refresh-line" title="Restore" @click="action = { kind: 'restore', staff: item }" />
           </VList>
         </VMenu>
       </template>

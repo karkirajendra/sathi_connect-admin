@@ -133,48 +133,53 @@ const titleOf = (item: Record<string, any>) => item.title ?? item.name ?? item.q
 
 <template>
   <VCard>
-    <VCardItem>
-      <VCardTitle class="d-flex align-center gap-2"><VIcon :icon="def.icon" />{{ def.title }}</VCardTitle>
-      <VCardSubtitle class="text-wrap">{{ def.subtitle }}</VCardSubtitle>
-      <template #append><VBtn prepend-icon="ri-add-line" @click="openEditor(null)">New {{ def.singular }}</VBtn></template>
-    </VCardItem>
-    <VCardText class="d-flex flex-wrap gap-3 align-center">
-      <VTextField v-model="filters.q" label="Search" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable style="max-inline-size: 280px" />
+    <PageHeader :title="def.title" :icon="def.icon" :subtitle="def.subtitle" :count="total" :loading="loading" @refresh="load">
+      <template #actions><VBtn prepend-icon="ri-add-line" @click="openEditor(null)">New {{ def.singular }}</VBtn></template>
+    </PageHeader>
+    <div class="filter-bar">
+      <VTextField v-model="filters.q" class="filter-bar__search" placeholder="Search" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable />
       <VSelect
         v-for="f in def.filters ?? []" :key="f.key" v-model="filters[f.key]" :items="f.options" :label="f.label"
-        density="compact" hide-details style="max-inline-size: 200px"
+        density="compact" hide-details style="min-inline-size: 170px"
       />
-      <VSelect v-model="filters.is_active" :items="[{ title: 'Any status', value: null }, { title: 'Active', value: '1' }, { title: 'Inactive', value: '0' }]" label="Status" density="compact" hide-details style="max-inline-size: 160px" />
-    </VCardText>
+      <VSelect v-model="filters.is_active" :items="[{ title: 'Any status', value: null }, { title: 'Active', value: '1' }, { title: 'Inactive', value: '0' }]" density="compact" hide-details style="min-inline-size: 150px" />
+    </div>
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer
       v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy"
       :headers="headers" :items="items" :items-length="total" :loading="loading" :must-sort="true"
-      :no-data-text="`No ${def.title.toLowerCase()} yet.`" @update:options="onOptions"
+      @update:options="onOptions"
     >
       <template v-for="c in def.columns" :key="c.key" #[`item.${c.key}`]="{ item }">
         <template v-if="c.kind === 'image'">
-          <VAvatar rounded size="44" class="my-1" color="surface-variant"><VImg v-if="item.image_url" :src="item.image_url" cover /><VIcon v-else icon="ri-image-line" /></VAvatar>
+          <VAvatar rounded="lg" size="48" class="my-2" color="surface-variant"><VImg v-if="item.image_url" :src="item.image_url" cover /><VIcon v-else icon="ri-image-line" /></VAvatar>
         </template>
         <template v-else-if="c.kind === 'bool'">
           <VSwitch v-if="c.key === 'is_active'" :model-value="item.is_active" density="compact" hide-details color="success" inset @update:model-value="quickToggle(item)" />
           <VIcon v-else :icon="item[c.key] ? 'ri-checkbox-circle-fill' : 'ri-subtract-line'" :color="item[c.key] ? 'success' : undefined" />
         </template>
-        <template v-else-if="c.kind === 'date'">{{ fmt(item[c.key]) }}</template>
-        <template v-else-if="c.kind === 'chip'"><VChip size="small" label class="text-capitalize">{{ item[c.key] }}</VChip></template>
+        <template v-else-if="c.kind === 'date'"><DateCell :value="item[c.key]" mode="date" /></template>
+        <template v-else-if="c.kind === 'chip'"><VChip size="small" label variant="tonal" class="text-capitalize">{{ String(item[c.key] ?? '').replace(/_/g, ' ') }}</VChip></template>
         <template v-else-if="c.kind === 'category'">{{ item.category?.name ?? '—' }}</template>
         <template v-else-if="c.kind === 'rating'"><VRating v-if="item.rating" :model-value="item.rating" readonly density="compact" size="small" color="warning" /><span v-else>—</span></template>
         <template v-else-if="c.key === 'title' || c.key === 'name' || c.key === 'question'">
-          <a href="#" class="font-weight-medium text-high-emphasis" @click.prevent="openEditor(item)">{{ item[c.key] }}</a>
+          <a href="#" class="cell-link d-block py-2" style="max-inline-size: 380px" @click.prevent="openEditor(item)"><span class="cell-primary d-block text-truncate">{{ item[c.key] }}</span></a>
         </template>
         <template v-else>{{ item[c.key] ?? '—' }}</template>
       </template>
       <template #item.actions="{ item }">
         <div class="d-flex justify-end">
-          <VBtn v-if="def.publicUrl && item.is_active" icon="ri-external-link-line" variant="text" size="small" :href="portalOrigin + def.publicUrl(item)" target="_blank" rel="noopener" aria-label="View on website" />
-          <VBtn icon="ri-pencil-line" variant="text" size="small" aria-label="Edit" @click="openEditor(item)" />
-          <VBtn icon="ri-delete-bin-line" variant="text" size="small" color="error" aria-label="Delete" @click="confirmDelete = item" />
+          <VBtn v-if="def.publicUrl && item.is_active" icon variant="text" size="small" :href="portalOrigin + def.publicUrl(item)" target="_blank" rel="noopener" aria-label="View on website">
+            <VIcon icon="ri-external-link-line" /><VTooltip activator="parent">View on website</VTooltip>
+          </VBtn>
+          <VBtn icon variant="text" size="small" aria-label="Edit" @click="openEditor(item)"><VIcon icon="ri-edit-line" /><VTooltip activator="parent">Edit</VTooltip></VBtn>
+          <VBtn icon variant="text" size="small" color="error" aria-label="Delete" @click="confirmDelete = item"><VIcon icon="ri-delete-bin-line" /><VTooltip activator="parent">Delete</VTooltip></VBtn>
         </div>
+      </template>
+      <template #no-data>
+        <TableEmpty :icon="def.icon" :title="`No ${def.title.toLowerCase()} yet`" :hint="`Create the first ${def.singular} to show it on the website.`">
+          <VBtn size="small" prepend-icon="ri-add-line" @click="openEditor(null)">New {{ def.singular }}</VBtn>
+        </TableEmpty>
       </template>
     </VDataTableServer>
   </VCard>

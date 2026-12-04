@@ -8,8 +8,8 @@ import VerticalNavLayout from '@/core/components/VerticalNavLayout.vue'
 import { useNavItems } from '@/navigation'
 import { useAppConfigStore } from '@/store/config'
 
-// Adapted from the consultancy admin shell: no impersonation/"preview as",
-// no heartbeat, no push bridge (blueprint: admins never act as users).
+// Adapted from the consultancy admin shell. The read-only "Login as member" view lives on the member page,
+// not here; no heartbeat, no push bridge.
 const { mainItems } = useNavItems()
 const route = useRoute()
 const commandOpen = ref(false)

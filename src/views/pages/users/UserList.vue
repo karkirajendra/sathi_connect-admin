@@ -21,17 +21,6 @@ const headers = [
   { title: 'Last login', key: 'last_login_at', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
-const tz = 'Asia/Kathmandu'
-const fmtDate = (d: string | null) => d ? new Date(d).toLocaleDateString('en-GB', { timeZone: tz, dateStyle: 'medium' }) : '—'
-const ago = (iso: string | null) => {
-  if (!iso) return 'Never'
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))} min ago`
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`
-  if (s < 30 * 86400) return `${Math.floor(s / 86400)} d ago`
-  return fmtDate(iso)
-}
-const initials = (n?: string) => (n ?? '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
 type Card = { key: string; label: string; icon: string; color: string; apply?: () => void; active?: () => boolean }
 const resetFilters = () => { filters.active = null; filters.identity = null; filters.verified = null }
@@ -66,43 +55,27 @@ const cards: Card[] = [
     </div>
 
     <VCard>
-      <div class="d-flex flex-wrap align-center justify-space-between gap-3 px-5 py-4 border-b">
-        <div>
-          <div class="d-flex align-center gap-2">
-            <h5 class="text-h6 font-weight-bold">Members</h5>
-            <VChip size="x-small" color="primary" variant="tonal" class="tabular-nums font-weight-semibold">{{ total }}</VChip>
-          </div>
-          <div class="text-caption text-medium-emphasis">Public member accounts. Credentials and MFA secrets are never shown.</div>
-        </div>
-        <div class="d-flex gap-2">
-          <VBtn size="small" variant="tonal" prepend-icon="ri-refresh-line" :loading="loading" @click="load">Refresh</VBtn>
-          <VBtn v-if="auth.can('users.manage')" size="small" color="primary" prepend-icon="ri-user-add-line" @click="addOpen = true">Add member</VBtn>
-        </div>
-      </div>
+      <PageHeader title="Members" icon="ri-group-line" :count="total" :loading="loading"
+        subtitle="Member accounts. Passwords and two-factor secrets are never shown." @refresh="load">
+        <template #actions>
+          <VBtn v-if="auth.can('users.manage')" prepend-icon="ri-user-add-line" @click="addOpen = true">Add member</VBtn>
+        </template>
+      </PageHeader>
 
-      <VCardText class="d-flex flex-wrap align-center gap-3 py-4">
-        <VTextField v-model="filters.q" prepend-inner-icon="ri-search-line" label="Search username, email or name" density="compact" clearable style="min-inline-size: 260px; max-inline-size: 340px" />
-        <VSelect v-model="filters.active" :items="[{ title: 'Any status', value: null }, { title: 'Active', value: 1 }, { title: 'Suspended', value: 0 }]" label="Status" density="compact" style="max-inline-size: 170px" />
-        <VSelect v-model="filters.identity" :items="[{ title: 'Any', value: null }, { title: 'Verified', value: 'verified' }, { title: 'Waiting review', value: 'pending' }, { title: 'Not verified', value: 'unverified' }]" label="Identity" density="compact" style="max-inline-size: 180px" />
-        <VSelect v-model="filters.verified" :items="[{ title: 'Any', value: null }, { title: 'Verified', value: 1 }, { title: 'Unverified', value: 0 }]" label="Email" density="compact" style="max-inline-size: 160px" />
-      </VCardText>
+      <div class="filter-bar">
+        <VTextField v-model="filters.q" class="filter-bar__search" prepend-inner-icon="ri-search-line" placeholder="Search username, email or name" density="compact" hide-details clearable />
+        <VSelect v-model="filters.active" :items="[{ title: 'Any status', value: null }, { title: 'Active', value: 1 }, { title: 'Suspended', value: 0 }]" density="compact" hide-details style="min-inline-size: 150px" />
+        <VSelect v-model="filters.identity" :items="[{ title: 'Any identity', value: null }, { title: 'ID verified', value: 'verified' }, { title: 'ID waiting review', value: 'pending' }, { title: 'ID not verified', value: 'unverified' }]" density="compact" hide-details style="min-inline-size: 180px" />
+        <VSelect v-model="filters.verified" :items="[{ title: 'Any email', value: null }, { title: 'Email verified', value: 1 }, { title: 'Email unverified', value: 0 }]" density="compact" hide-details style="min-inline-size: 170px" />
+      </div>
 
       <ErrorState :error="error" @retry="load" />
       <VDataTableServer
         v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total"
-        :loading="loading" no-data-text="No members match these filters." hover @update:options="onOptions"
+        :loading="loading" @update:options="onOptions"
       >
         <template #item.username="{ item }">
-          <RouterLink :to="{ name: 'user', params: { id: item.id } }" class="d-flex align-center gap-3 py-2 text-high-emphasis member-link">
-            <VAvatar size="38" color="primary" variant="tonal">
-              <VImg v-if="item.avatar_url" :src="item.avatar_url" :alt="item.full_name" cover />
-              <span v-else class="text-caption font-weight-bold">{{ initials(item.full_name) }}</span>
-            </VAvatar>
-            <div>
-              <div class="font-weight-semibold">{{ item.full_name }}</div>
-              <div class="text-caption text-medium-emphasis">@{{ item.username }}</div>
-            </div>
-          </RouterLink>
+          <PersonCell :name="item.full_name" :sub="`@${item.username}`" :avatar="item.avatar_url" :to="{ name: 'user', params: { id: item.id } }" />
         </template>
         <template #item.email="{ item }">
           <div class="d-flex align-center gap-1">
@@ -110,15 +83,15 @@ const cards: Card[] = [
             <VIcon v-if="item.email_verified" icon="ri-checkbox-circle-fill" size="16" color="success" title="Email verified" />
           </div>
         </template>
-        <template #item.area="{ item }"><span class="text-body-2">{{ item.area ?? '—' }}</span></template>
+        <template #item.area="{ item }"><span v-if="item.area" class="text-body-2"><VIcon icon="ri-map-pin-line" size="14" class="me-1 text-medium-emphasis" />{{ item.area }}</span><span v-else class="text-disabled">—</span></template>
         <template #item.is_active="{ item }"><StatusChip :status="item.closed ? 'closed' : (item.is_active ? 'active' : 'suspended')" /></template>
         <template #item.identity_verified_at="{ item }">
           <VChip v-if="item.identity_verified_at" size="x-small" color="success" variant="tonal" prepend-icon="ri-shield-check-line">Verified</VChip>
           <VChip v-else-if="item.identity_pending" size="x-small" color="warning" variant="tonal" prepend-icon="ri-time-line">Waiting</VChip>
           <span v-else class="text-caption text-medium-emphasis">Not verified</span>
         </template>
-        <template #item.created_at="{ item }"><span class="text-body-2">{{ fmtDate(item.created_at) }}</span></template>
-        <template #item.last_login_at="{ item }"><span class="text-body-2">{{ ago(item.last_login_at) }}</span></template>
+        <template #item.created_at="{ item }"><DateCell :value="item.created_at" mode="date" /></template>
+        <template #item.last_login_at="{ item }"><DateCell :value="item.last_login_at" empty="Never" /></template>
         <template #item.actions="{ item }">
           <div class="d-flex justify-end align-center gap-1">
             <VBtn
@@ -128,9 +101,12 @@ const cards: Card[] = [
               <VIcon icon="ri-login-box-line" />
               <VTooltip activator="parent" location="top">Login as member</VTooltip>
             </VBtn>
-            <VBtn size="small" variant="tonal" append-icon="ri-arrow-right-s-line" :to="{ name: 'user', params: { id: item.id } }">View</VBtn>
+            <VBtn icon variant="text" size="small" :to="{ name: 'user', params: { id: item.id } }" :aria-label="`Open ${item.full_name}`">
+              <VIcon icon="ri-arrow-right-s-line" /><VTooltip activator="parent">Open profile</VTooltip>
+            </VBtn>
           </div>
         </template>
+        <template #no-data><TableEmpty icon="ri-user-search-line" title="No members match" hint="Clear the search or change the filters." /></template>
       </VDataTableServer>
     </VCard>
 
@@ -155,11 +131,4 @@ const cards: Card[] = [
   }
 }
 
-.member-link {
-  text-decoration: none;
-
-  &:hover .font-weight-semibold {
-    color: rgb(var(--v-theme-primary));
-  }
-}
 </style>

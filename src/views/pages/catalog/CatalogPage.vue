@@ -11,6 +11,8 @@ onMounted(load)
 watch(catalog, () => load())
 
 const titles = { categories: 'Activity categories', interests: 'Interests', locations: 'Public meeting places' }
+const icons = { categories: 'ri-apps-2-line', interests: 'ri-heart-3-line', locations: 'ri-map-pin-2-line' }
+const kindIcon: Record<string, string> = { local: 'ri-walk-line', trip: 'ri-landscape-line', ride: 'ri-car-line' }
 const canManage = computed(() => auth.can('catalog.manage'))
 const editing = ref<Record<string, any> | null>(null)
 const form = reactive<Record<string, any>>({})
@@ -49,22 +51,37 @@ const setActive = async (row: Record<string, any>) => {
 </script>
 
 <template>
-  <VCard :title="titles[catalog]" subtitle="Archived entries stay attached to existing records but cannot be chosen again. Entries are never deleted.">
-    <VCardText class="d-flex flex-wrap gap-4 align-center">
-      <VTextField v-model="filters.q" prepend-inner-icon="ri-search-line" label="Search" clearable style="max-inline-size: 300px" />
-      <VSelect v-model="filters.active" :items="[{ title: 'All', value: null }, { title: 'Active', value: 1 }, { title: 'Archived', value: 0 }]" label="Status" style="max-inline-size: 180px" />
-      <VSpacer />
-      <VBtn v-if="canManage" prepend-icon="ri-add-line" @click="open(null)">Add</VBtn>
-    </VCardText>
+  <VCard>
+    <PageHeader :title="titles[catalog]" :icon="icons[catalog]" :count="total" :loading="loading"
+      subtitle="Archived entries stay on existing records but can't be chosen again. Nothing is ever deleted." @refresh="load">
+      <template #actions><VBtn v-if="canManage" prepend-icon="ri-add-line" @click="open(null)">Add</VBtn></template>
+    </PageHeader>
+    <div class="filter-bar">
+      <VTextField v-model="filters.q" class="filter-bar__search" prepend-inner-icon="ri-search-line" placeholder="Search" density="compact" hide-details clearable />
+      <VSelect v-model="filters.active" :items="[{ title: 'Active & archived', value: null }, { title: 'Active', value: 1 }, { title: 'Archived', value: 0 }]" density="compact" hide-details style="min-inline-size: 170px" />
+    </div>
     <ErrorState :error="error" @retry="load" />
-    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" no-data-text="No entries." @update:options="onOptions">
-      <template #item.kind="{ item }"><VChip size="small" variant="outlined">{{ item.kind }}</VChip></template>
-      <template #item.coords="{ item }"><span class="text-sm">{{ item.latitude?.toFixed(4) }}, {{ item.longitude?.toFixed(4) }}</span></template>
+    <VDataTableServer v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy" :must-sort="true" :headers="headers" :items="items" :items-length="total" :loading="loading" @update:options="onOptions">
+      <template #item.name="{ item }"><span class="cell-primary">{{ item.name }}</span></template>
+      <template #item.slug="{ item }"><code class="text-caption text-medium-emphasis">{{ item.slug }}</code></template>
+      <template #item.kind="{ item }">
+        <div class="d-flex align-center gap-2"><VIcon :icon="kindIcon[item.kind] ?? 'ri-question-line'" size="16" class="text-medium-emphasis" /><span class="text-capitalize">{{ item.kind }}</span></div>
+      </template>
+      <template #item.coords="{ item }">
+        <a :href="`https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=17/${item.latitude}/${item.longitude}`" target="_blank" rel="noopener noreferrer" class="text-caption tabular-nums">
+          {{ item.latitude?.toFixed(4) }}, {{ item.longitude?.toFixed(4) }} <VIcon icon="ri-external-link-line" size="12" />
+        </a>
+      </template>
       <template #item.is_active="{ item }"><StatusChip :status="item.is_active ? 'active' : 'archived'" /></template>
       <template #item.actions="{ item }">
-        <VBtn size="small" variant="text" @click="open(item)">Edit</VBtn>
-        <VBtn size="small" variant="text" :color="item.is_active ? 'warning' : 'success'" @click="setActive(item)">{{ item.is_active ? 'Archive' : 'Restore' }}</VBtn>
+        <div class="d-flex justify-end">
+          <VBtn icon variant="text" size="small" aria-label="Edit" @click="open(item)"><VIcon icon="ri-edit-line" /><VTooltip activator="parent">Edit</VTooltip></VBtn>
+          <VBtn icon variant="text" size="small" :color="item.is_active ? 'warning' : 'success'" :aria-label="item.is_active ? 'Archive' : 'Restore'" @click="setActive(item)">
+            <VIcon :icon="item.is_active ? 'ri-archive-line' : 'ri-inbox-unarchive-line'" /><VTooltip activator="parent">{{ item.is_active ? 'Archive' : 'Restore' }}</VTooltip>
+          </VBtn>
+        </div>
       </template>
+      <template #no-data><TableEmpty :icon="icons[catalog]" title="No entries match" hint="Clear the search or add a new entry." /></template>
     </VDataTableServer>
 
     <VDialog :model-value="editing !== null" :max-width="catalog === 'locations' ? 680 : 520" @update:model-value="v => !v && (editing = null)">

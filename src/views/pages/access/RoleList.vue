@@ -22,22 +22,46 @@ const save = async () => {
 const toggle = async (r: Record<string, any>) => {
   if (await run(() => api.post(`/roles/${r.id}/${r.is_active ? 'archive' : 'restore'}`), r.is_active ? 'Role archived; it grants nothing now.' : 'Role restored.')) await load()
 }
+const roleLabel = (n: string) => n.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
 const modules = computed(() => [...new Set(permissions.value.map(p => p.module))])
 </script>
 
 <template>
-  <VCard title="Roles" subtitle="Least privilege: grant only what each job needs.">
-    <template #append><VBtn prepend-icon="ri-add-line" @click="open()">New role</VBtn></template>
+  <VCard>
+    <PageHeader title="Roles & permissions" icon="ri-key-2-line" color="secondary" :count="roles.length" :loading="busy"
+      subtitle="Least privilege: give each role only what the job needs." @refresh="load">
+      <template #actions><VBtn prepend-icon="ri-add-line" @click="open()">New role</VBtn></template>
+    </PageHeader>
     <VTable>
-      <thead><tr><th>Role</th><th>Permissions</th><th>Staff</th><th>Status</th><th /></tr></thead>
+      <thead><tr><th>Role</th><th>Permissions</th><th class="text-center">Staff</th><th>Status</th><th /></tr></thead>
       <tbody>
         <tr v-for="r in roles" :key="r.id">
-          <td><div class="font-weight-medium">{{ r.name.replace(/_/g, ' ') }} <VIcon v-if="r.protected" icon="ri-lock-line" size="16" title="Built-in, protected" /></div><div class="text-sm text-medium-emphasis">{{ r.description }}</div></td>
-          <td style="max-inline-size: 420px"><VChip v-for="p in r.permissions" :key="p.id" size="x-small" class="me-1 mb-1">{{ p.name }}</VChip></td>
-          <td>{{ r.admin_count }}</td>
+          <td style="min-inline-size: 220px">
+            <div class="d-flex align-center gap-2 py-2">
+              <VAvatar :color="r.protected ? 'error' : 'secondary'" variant="tonal" rounded="lg" size="34"><VIcon :icon="r.protected ? 'ri-lock-2-line' : 'ri-key-2-line'" size="18" /></VAvatar>
+              <div>
+                <div class="cell-primary">{{ roleLabel(r.name) }}<span v-if="r.protected" class="cell-secondary ms-1">· built-in</span></div>
+                <div class="cell-secondary">{{ r.description }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="max-inline-size: 460px">
+            <div class="d-flex flex-wrap gap-1 py-2">
+              <VChip v-for="p in r.permissions" :key="p.id" size="x-small" label variant="tonal">{{ p.name }}</VChip>
+            </div>
+          </td>
+          <td class="text-center tabular-nums font-weight-semibold">{{ r.admin_count }}</td>
           <td><StatusChip :status="r.is_active ? 'active' : 'archived'" /></td>
-          <td class="text-end"><template v-if="!r.protected"><VBtn size="small" variant="text" @click="open(r)">Edit</VBtn><VBtn size="small" variant="text" :color="r.is_active ? 'warning' : 'success'" @click="toggle(r)">{{ r.is_active ? 'Archive' : 'Restore' }}</VBtn></template></td>
+          <td class="text-end text-no-wrap">
+            <template v-if="!r.protected">
+              <VBtn icon variant="text" size="small" aria-label="Edit role" @click="open(r)"><VIcon icon="ri-edit-line" /><VTooltip activator="parent">Edit</VTooltip></VBtn>
+              <VBtn icon variant="text" size="small" :color="r.is_active ? 'warning' : 'success'" :aria-label="r.is_active ? 'Archive role' : 'Restore role'" @click="toggle(r)">
+                <VIcon :icon="r.is_active ? 'ri-archive-line' : 'ri-inbox-unarchive-line'" /><VTooltip activator="parent">{{ r.is_active ? 'Archive' : 'Restore' }}</VTooltip>
+              </VBtn>
+            </template>
+          </td>
         </tr>
+        <tr v-if="!roles.length"><td colspan="5"><TableEmpty icon="ri-key-2-line" title="No roles yet" /></td></tr>
       </tbody>
     </VTable>
 

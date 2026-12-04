@@ -43,31 +43,43 @@ onMounted(() => { const id = Number(route.query.open); if (id) open(id) })
 
 <template>
   <VCard>
-    <VCardItem>
-      <VCardTitle class="d-flex align-center gap-2"><VIcon icon="ri-mail-open-line" />Contact enquiries</VCardTitle>
-      <VCardSubtitle class="text-wrap">Messages from the website contact form. Personal details stay here and are never written to the audit log.</VCardSubtitle>
-    </VCardItem>
-    <VCardText class="d-flex flex-wrap gap-3 align-center">
-      <VBtnToggle v-model="filters.status" color="primary" variant="outlined" density="comfortable">
-        <VBtn :value="null">All</VBtn><VBtn value="new">New</VBtn><VBtn value="read">Read</VBtn><VBtn value="replied">Replied</VBtn><VBtn value="archived">Archived</VBtn>
-      </VBtnToggle>
-      <VTextField v-model="filters.q" label="Search name, email or subject" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable style="max-inline-size: 320px" />
-    </VCardText>
+    <PageHeader title="Contact enquiries" icon="ri-mail-open-line" color="info" :count="total" :loading="loading"
+      subtitle="Messages from the website contact form. Personal details stay here and are never written to the audit log." @refresh="load" />
+    <div class="filter-bar">
+      <VChipGroup v-model="filters.status" mandatory selected-class="text-primary" class="py-0">
+        <VChip :value="null" variant="outlined" size="small" prepend-icon="ri-list-check">All</VChip>
+        <VChip value="new" variant="outlined" size="small" prepend-icon="ri-mail-unread-line">New</VChip>
+        <VChip value="read" variant="outlined" size="small" prepend-icon="ri-mail-open-line">Read</VChip>
+        <VChip value="replied" variant="outlined" size="small" prepend-icon="ri-reply-line">Replied</VChip>
+        <VChip value="archived" variant="outlined" size="small" prepend-icon="ri-archive-line">Archived</VChip>
+      </VChipGroup>
+      <VTextField v-model="filters.q" class="filter-bar__search" placeholder="Search name, email or subject" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable />
+    </div>
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer
       v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy"
       :headers="headers" :items="items" :items-length="total" :loading="loading" :must-sort="true"
-      no-data-text="No enquiries." @update:options="onOptions"
+      @update:options="onOptions"
     >
       <template #item.name="{ item }">
-        <div class="py-2" :class="{ 'font-weight-bold': item.status === 'new' }">{{ item.name }}<VChip v-if="item.is_member" size="x-small" class="ms-2" label>member</VChip></div>
-        <div class="text-caption text-medium-emphasis">{{ item.email }}</div>
+        <div class="d-flex align-center gap-2">
+          <span v-if="item.status === 'new'" class="unread-dot" aria-label="Unread" />
+          <PersonCell :name="item.name" :sub="item.email" color="info" />
+          <VChip v-if="item.is_member" size="x-small" label variant="tonal" color="primary">Member</VChip>
+        </div>
       </template>
-      <template #item.subject="{ item }"><a href="#" :class="{ 'font-weight-bold': item.status === 'new' }" @click.prevent="open(item.id)">{{ item.subject }}</a></template>
-      <template #item.status="{ item }"><VChip size="small" label :color="statusColor[item.status]" class="text-capitalize">{{ item.status }}</VChip></template>
-      <template #item.created_at="{ item }">{{ fmt(item.created_at) }}</template>
-      <template #item.replied_at="{ item }">{{ fmt(item.replied_at) }}</template>
-      <template #item.actions="{ item }"><VBtn size="small" variant="text" @click="open(item.id)">Open</VBtn></template>
+      <template #item.subject="{ item }">
+        <a href="#" class="cell-link d-block" style="max-inline-size: 360px" @click.prevent="open(item.id)">
+          <span class="text-truncate d-block" :class="item.status === 'new' ? 'cell-primary' : 'text-body-2'">{{ item.subject }}</span>
+        </a>
+      </template>
+      <template #item.status="{ item }"><StatusChip :status="item.status" /></template>
+      <template #item.created_at="{ item }"><DateCell :value="item.created_at" /></template>
+      <template #item.replied_at="{ item }"><DateCell :value="item.replied_at" /></template>
+      <template #item.actions="{ item }">
+        <VBtn icon variant="text" size="small" aria-label="Open enquiry" @click="open(item.id)"><VIcon icon="ri-arrow-right-s-line" /><VTooltip activator="parent">Open</VTooltip></VBtn>
+      </template>
+      <template #no-data><TableEmpty icon="ri-mail-check-line" title="No enquiries here" hint="New messages from the contact form will appear in this list." /></template>
     </VDataTableServer>
   </VCard>
 
@@ -104,3 +116,13 @@ onMounted(() => { const id = Number(route.query.open); if (id) open(id) })
     </VCard>
   </VDialog>
 </template>
+
+<style scoped>
+.unread-dot {
+  flex: none;
+  block-size: 8px;
+  inline-size: 8px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-info));
+}
+</style>

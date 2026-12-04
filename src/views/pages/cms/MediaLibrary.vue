@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '@/utils/clipboard'
 import { useToastStore } from '@/store/toast'
 /** Media library (`cms.manage`): images re-encoded on upload; copy a URL or insert from the editor. */
 const { api, run, busy } = useAdminApi()
@@ -13,7 +14,6 @@ const headers = [
   { title: 'Uploaded', key: 'created_at', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
-const fmt = (d: string | null) => d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', dateStyle: 'medium', timeStyle: 'short' }) : '—'
 const kb = (n: number) => n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`
 
 const upload = ref<File | null>(null)
@@ -54,18 +54,16 @@ const remove = async () => {
   if (ok !== undefined) load()
 }
 const copy = async (url: string) => {
-  await navigator.clipboard?.writeText(new URL(url, window.location.origin).pathname)
+  await copyText(new URL(url, window.location.origin).pathname)
   useToastStore().success('Path copied.')
 }
 </script>
 
 <template>
   <VCard>
-    <VCardItem>
-      <VCardTitle class="d-flex align-center gap-2"><VIcon icon="ri-image-2-line" />Media library</VCardTitle>
-      <VCardSubtitle class="text-wrap">Images are resized (max 2400 px) and converted to WebP; location metadata is removed.</VCardSubtitle>
-    </VCardItem>
-    <VCardText>
+    <PageHeader title="Media library" icon="ri-image-2-line" color="info" :count="total" :loading="loading"
+      subtitle="Images are resized (max 2400 px) and converted to WebP. Location data is removed." @refresh="load" />
+    <VCardText class="upload-strip">
       <VRow dense align="center">
         <VCol cols="12" md="4"><VFileInput v-model="upload" label="Image (JPG, PNG, WebP · max 8 MB)" accept="image/jpeg,image/png,image/webp" prepend-icon="ri-upload-2-line" density="compact" hide-details /></VCol>
         <VCol cols="12" md="3"><VTextField v-model="uploadTitle" label="Title (optional)" density="compact" hide-details /></VCol>
@@ -73,28 +71,34 @@ const copy = async (url: string) => {
         <VCol cols="12" md="2"><VBtn block :disabled="!upload" :loading="busy" @click="doUpload">Upload</VBtn></VCol>
       </VRow>
     </VCardText>
-    <VCardText class="pt-0"><VTextField v-model="filters.q" label="Search" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable style="max-inline-size: 280px" /></VCardText>
+    <div class="filter-bar"><VTextField v-model="filters.q" class="filter-bar__search" placeholder="Search title or alt text" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable /></div>
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer
       v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy"
       :headers="headers" :items="items" :items-length="total" :loading="loading" :must-sort="true"
-      no-data-text="No images yet." @update:options="onOptions"
+      @update:options="onOptions"
     >
-      <template #item.preview="{ item }"><VAvatar rounded size="52" class="my-1"><VImg :src="item.url" cover /></VAvatar></template>
-      <template #item.title="{ item }"><div class="font-weight-medium">{{ item.title }}</div><div class="text-caption text-medium-emphasis">{{ item.alt_text || 'No alt text' }}</div></template>
-      <template #item.size_bytes="{ item }">{{ kb(item.size_bytes) }}</template>
-      <template #item.dimensions="{ item }">{{ item.width }} × {{ item.height }}</template>
+      <template #item.preview="{ item }"><VAvatar rounded="lg" size="56" class="my-2"><VImg :src="item.url" cover /></VAvatar></template>
+      <template #item.title="{ item }">
+        <div class="cell-primary">{{ item.title }}</div>
+        <div class="cell-secondary" :class="{ 'text-warning': !item.alt_text }">
+          <VIcon :icon="item.alt_text ? 'ri-text' : 'ri-error-warning-line'" size="12" class="me-1" />{{ item.alt_text || 'Missing alt text' }}
+        </div>
+      </template>
+      <template #item.size_bytes="{ item }"><span class="tabular-nums">{{ kb(item.size_bytes) }}</span></template>
+      <template #item.dimensions="{ item }"><span class="tabular-nums text-medium-emphasis">{{ item.width }} × {{ item.height }}</span></template>
       <template #item.in_gallery="{ item }">
         <VSwitch :model-value="!!item.in_gallery" color="primary" density="compact" hide-details inset :aria-label="`Show ${item.title} in the public gallery`" @update:model-value="toggleGallery(item)" />
       </template>
-      <template #item.created_at="{ item }">{{ fmt(item.created_at) }}</template>
+      <template #item.created_at="{ item }"><DateCell :value="item.created_at" /></template>
       <template #item.actions="{ item }">
         <div class="d-flex justify-end">
-          <VBtn icon="ri-file-copy-line" size="small" variant="text" aria-label="Copy path" @click="copy(item.url)" />
-          <VBtn icon="ri-pencil-line" size="small" variant="text" aria-label="Edit" @click="edit = { ...item }" />
-          <VBtn icon="ri-delete-bin-line" size="small" variant="text" color="error" aria-label="Delete" @click="removing = item" />
+          <VBtn icon size="small" variant="text" aria-label="Copy link" @click="copy(item.url)"><VIcon icon="ri-links-line" /><VTooltip activator="parent">Copy link</VTooltip></VBtn>
+          <VBtn icon size="small" variant="text" aria-label="Edit" @click="edit = { ...item }"><VIcon icon="ri-edit-line" /><VTooltip activator="parent">Edit details</VTooltip></VBtn>
+          <VBtn icon size="small" variant="text" color="error" aria-label="Delete" @click="removing = item"><VIcon icon="ri-delete-bin-line" /><VTooltip activator="parent">Delete</VTooltip></VBtn>
         </div>
       </template>
+      <template #no-data><TableEmpty icon="ri-image-add-line" title="No images yet" hint="Upload a photo above to use it in pages, posts and the gallery." /></template>
     </VDataTableServer>
   </VCard>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '@/utils/clipboard'
 import AdminAuthShell from '@/components/auth/AdminAuthShell.vue'
 import { toApiError } from '@/services/api'
 import { useAuthStore } from '@/store/auth'
@@ -42,7 +43,7 @@ const confirm = async () => {
   }
 }
 
-const copyCodes = () => navigator.clipboard?.writeText(codes.value.join('\n'))
+const copyCodes = () => copyText(codes.value.join('\n'))
 </script>
 
 <template>

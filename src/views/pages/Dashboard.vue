@@ -411,8 +411,8 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZon
               </td>
             </tr>
             <tr v-if="!filteredAudit.length">
-              <td colspan="3" class="text-center py-6 text-medium-emphasis">
-                No recent events for actor “{{ auditActorFilter }}”.
+              <td colspan="3">
+                <TableEmpty icon="ri-file-shield-2-line" title="No recent events" :hint="auditActorFilter === 'all' ? 'Activity will appear here as it happens.' : `Nothing from ${auditActorFilter} accounts lately.`" />
               </td>
             </tr>
           </tbody>

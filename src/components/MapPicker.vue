@@ -71,6 +71,11 @@ const choosePlace = (place: Place) => {
   searchNote.value = null
 }
 
+// The admin page sends no Referer cross-site (<meta name="referrer" content="same-origin">),
+// but OpenStreetMap's tile servers answer 403 "Access blocked" without one. Tiles alone
+// send just the origin (no path or query), as the tile usage policy asks.
+const TILE_REFERRER = 'strict-origin-when-cross-origin'
+
 const el = ref<HTMLElement | null>(null)
 let map: L.Map | null = null
 let tiles: L.TileLayer | null = null
@@ -86,7 +91,7 @@ const placeMarker = (point: [number, number] | null) => {
 onMounted(() => {
   if (!el.value) return
   map = L.map(el.value, { scrollWheelZoom: false }).setView(props.center, props.zoom)
-  tiles = L.tileLayer(props.tileUrl, { attribution: props.attribution, maxZoom: 19 }).addTo(map)
+  tiles = L.tileLayer(props.tileUrl, { attribution: props.attribution, maxZoom: 19, referrerPolicy: TILE_REFERRER }).addTo(map)
   placeMarker(props.picked)
   map.on('click', (e: L.LeafletMouseEvent) => {
     const point: [number, number] = [Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))]
@@ -99,7 +104,7 @@ onMounted(() => {
 watch(() => [props.tileUrl, props.attribution] as const, ([url, attribution]) => {
   if (!map) return
   tiles?.remove()
-  tiles = L.tileLayer(url, { attribution, maxZoom: 19 }).addTo(map)
+  tiles = L.tileLayer(url, { attribution, maxZoom: 19, referrerPolicy: TILE_REFERRER }).addTo(map)
 })
 watch(() => props.picked, p => placeMarker(p))
 watch(() => props.center, c => map?.setView(c, map.getZoom()))

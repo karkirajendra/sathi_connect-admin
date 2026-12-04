@@ -1,9 +1,13 @@
 @use './variables/variables' as *;
 @use './base' as *;
 @use './_table' as *;
+@use './_data-table' as *;
 
 body {
-  font-family: -apple-system, blinkmacsystemfont, "Segoe UI", roboto, "Noto Sans", "Helvetica Neue", arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-family: "Inter Variable", -apple-system, blinkmacsystemfont, "Segoe UI", roboto, "Noto Sans", "Helvetica Neue", arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-feature-settings: "cv11", "ss03"; // straight-sided a/l/1, easier to scan in tables
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .emoji-flag, .country-flag {

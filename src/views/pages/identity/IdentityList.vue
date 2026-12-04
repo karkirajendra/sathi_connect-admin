@@ -6,7 +6,7 @@ const { items, total, page, perPage, sortBy, loading, error, filters, load, onOp
 )
 
 const headers = [
-  { title: '#', key: 'id', sortable: true },
+  { title: 'Case', key: 'id', sortable: true },
   { title: 'Member', key: 'user', sortable: false },
   { title: 'Document', key: 'document_type', sortable: false },
   { title: 'Status', key: 'status', sortable: false },
@@ -14,61 +14,59 @@ const headers = [
   { title: 'Reviewed', key: 'reviewed_at', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
-const fmt = (d: string | null) => d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', dateStyle: 'medium', timeStyle: 'short' }) : '—'
+const docIcon: Record<string, string> = { citizenship: 'ri-id-card-line', passport: 'ri-passport-line', driving_licence: 'ri-steering-line', national_id: 'ri-bank-card-line' }
+const waitingHours = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000)
 </script>
 
 <template>
   <VCard>
-    <div class="d-flex flex-wrap align-center justify-space-between gap-3 px-5 py-4 border-b">
-      <div>
-        <div class="d-flex align-center gap-2">
-          <h5 class="text-h6 font-weight-bold">Identity verification</h5>
-          <VChip size="x-small" color="primary" variant="tonal" class="tabular-nums font-weight-semibold">{{ total }}</VChip>
-        </div>
-        <div class="text-caption text-medium-emphasis">Members can browse but cannot host, join, share rides or message until approved. Opening a case is audited.</div>
-      </div>
-      <VBtn size="small" variant="tonal" prepend-icon="ri-refresh-line" :loading="loading" @click="load">Refresh</VBtn>
-    </div>
+    <PageHeader title="Identity verification" icon="ri-shield-user-line" color="success" :count="total" :loading="loading"
+      subtitle="Until approved, members can browse but not host, join, share rides or message. Opening a case is audited." @refresh="load" />
 
-    <VCardText class="d-flex flex-wrap gap-3 align-center py-4">
-      <VBtnToggle v-model="filters.status" color="primary" variant="outlined" density="compact">
-        <VBtn value="pending">Waiting</VBtn>
-        <VBtn value="approved">Approved</VBtn>
-        <VBtn value="rejected">Rejected</VBtn>
-        <VBtn :value="null">All</VBtn>
-      </VBtnToggle>
-      <VTextField v-model="filters.q" label="Search username, email or name" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable style="max-inline-size: 320px" />
-    </VCardText>
+    <div class="filter-bar">
+      <VChipGroup v-model="filters.status" mandatory selected-class="text-primary" class="py-0">
+        <VChip value="pending" variant="outlined" size="small" prepend-icon="ri-time-line">Waiting</VChip>
+        <VChip value="approved" variant="outlined" size="small" prepend-icon="ri-shield-check-line">Approved</VChip>
+        <VChip value="rejected" variant="outlined" size="small" prepend-icon="ri-close-circle-line">Rejected</VChip>
+        <VChip :value="null" variant="outlined" size="small" prepend-icon="ri-list-check">All</VChip>
+      </VChipGroup>
+      <VTextField v-model="filters.q" class="filter-bar__search" placeholder="Search username, email or name" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable />
+    </div>
 
     <ErrorState :error="error" @retry="load" />
     <VDataTableServer
       v-model:page="page" v-model:items-per-page="perPage" v-model:sort-by="sortBy"
-      :headers="headers" :items="items" :items-length="total" :loading="loading"
-      :must-sort="true" no-data-text="Nothing waiting in this view." @update:options="onOptions"
+      :headers="headers" :items="items" :items-length="total" :loading="loading" :must-sort="true" @update:options="onOptions"
     >
-      <template #item.id="{ item }"><span class="font-weight-semibold text-medium-emphasis">#{{ item.id }}</span></template>
+      <template #item.id="{ item }"><span class="cell-primary tabular-nums">#{{ item.id }}</span></template>
       <template #item.user="{ item }">
-        <div v-if="item.user" class="d-flex align-center gap-3 py-2">
-          <VAvatar size="34" color="primary" variant="tonal">
-            <VImg v-if="item.user.avatar_url" :src="item.user.avatar_url" />
-            <span v-else class="font-weight-bold">{{ item.user.name.slice(0, 1) }}</span>
-          </VAvatar>
-          <div>
-            <div class="font-weight-semibold">{{ item.user.name }}</div>
-            <div class="text-caption text-medium-emphasis">@{{ item.user.username }} · {{ item.user.email }}</div>
-          </div>
+        <PersonCell v-if="item.user" :name="item.user.name" :sub="`@${item.user.username} · ${item.user.email}`" :avatar="item.user.avatar_url"
+          :to="{ name: 'user', params: { id: item.user.id } }" />
+      </template>
+      <template #item.document_type="{ item }">
+        <div class="d-flex align-center gap-2">
+          <VIcon :icon="docIcon[item.document_type] ?? 'ri-file-user-line'" size="18" class="text-medium-emphasis" />
+          <span class="text-capitalize font-weight-medium">{{ item.document_type.replace(/_/g, ' ') }}</span>
         </div>
       </template>
-      <template #item.document_type="{ item }"><span class="text-capitalize font-weight-medium">{{ item.document_type.replace(/_/g, ' ') }}</span></template>
       <template #item.status="{ item }"><StatusChip :status="item.status" /></template>
-      <template #item.submitted_at="{ item }">{{ fmt(item.submitted_at) }}</template>
+      <template #item.submitted_at="{ item }">
+        <DateCell :value="item.submitted_at" />
+        <div v-if="item.status === 'pending' && waitingHours(item.submitted_at) >= 24" class="text-caption text-warning font-weight-medium">Waiting over a day</div>
+      </template>
       <template #item.reviewed_at="{ item }">
-        {{ fmt(item.reviewed_at) }}<div v-if="item.reviewer" class="text-caption text-medium-emphasis">by {{ item.reviewer.name }}</div>
+        <DateCell :value="item.reviewed_at" />
+        <div v-if="item.reviewer" class="cell-secondary">by {{ item.reviewer.name }}</div>
       </template>
       <template #item.actions="{ item }">
-        <VBtn size="small" :variant="item.status === 'pending' ? 'flat' : 'tonal'" append-icon="ri-arrow-right-s-line" :to="{ name: 'identity-verification', params: { id: item.id } }">
+        <VBtn size="small" :variant="item.status === 'pending' ? 'flat' : 'tonal'" :prepend-icon="item.status === 'pending' ? 'ri-search-eye-line' : undefined"
+          append-icon="ri-arrow-right-s-line" :to="{ name: 'identity-verification', params: { id: item.id } }">
           {{ item.status === 'pending' ? 'Review' : 'Open' }}
         </VBtn>
+      </template>
+      <template #no-data>
+        <TableEmpty icon="ri-shield-check-line" :title="filters.status === 'pending' ? 'All caught up' : 'No cases match'"
+          :hint="filters.status === 'pending' ? 'No documents are waiting for review right now.' : 'Try another status or clear the search.'" />
       </template>
     </VDataTableServer>
   </VCard>

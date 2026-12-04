@@ -23,21 +23,46 @@ const meta: Record<string, { color: string; icon: string }> = {
   draft: { color: 'secondary', icon: 'ri-draft-line' },
   archived: { color: 'secondary', icon: 'ri-archive-line' },
   closed: { color: 'secondary', icon: 'ri-lock-line' },
+  new: { color: 'info', icon: 'ri-mail-unread-line' },
+  read: { color: 'secondary', icon: 'ri-mail-open-line' },
+  replied: { color: 'success', icon: 'ri-reply-line' },
+  inactive: { color: 'secondary', icon: 'ri-pause-circle-line' },
 }
 
 const key = computed(() => String(props.status))
 const style = computed(() => meta[key.value] ?? { color: 'secondary', icon: 'ri-checkbox-blank-circle-line' })
-const label = computed(() => props.status === true ? 'active' : props.status === false ? 'inactive' : String(props.status ?? '—'))
+const label = computed(() => props.status === true ? 'active' : props.status === false ? 'inactive' : String(props.status ?? '—').replace(/_/g, ' '))
 </script>
 
 <template>
-  <VChip
-    size="small"
-    :color="style.color"
-    variant="tonal"
-    class="text-capitalize font-weight-semibold"
-    :prepend-icon="style.icon"
-  >
-    {{ label }}
-  </VChip>
+  <span class="status-pill" :class="`text-${style.color}`" :title="label">
+    <span class="status-pill__dot" aria-hidden="true" />
+    <span class="status-pill__label">{{ label }}</span>
+  </span>
 </template>
+
+<style scoped lang="scss">
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  &__dot {
+    flex: none;
+    block-size: 6px;
+    inline-size: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  &__label::first-letter { text-transform: uppercase; }
+}
+</style>

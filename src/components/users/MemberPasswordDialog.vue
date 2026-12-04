@@ -1,30 +1,47 @@
 <script setup lang="ts">
+import { copyText } from '@/utils/clipboard'
 import { api, toApiError } from '@/services/api'
 import { useToastStore } from '@/store/toast'
 import StepUpDialog from '@/components/StepUpDialog.vue'
+import { generatePassword } from '@/utils/password'
 
 /**
- * Staff set a new password for a member. The password is emailed to them,
- * every session they have ends, and they must choose their own at next
- * sign-in. Needs a reason and a fresh two-factor code (audited).
+ * Staff set a new password for a member. "Generate" fills in a strong one
+ * that staff can see and copy; either way it is emailed to the member, every
+ * session they have ends, and they must choose their own at next sign-in.
+ * Needs a reason and a fresh two-factor code (audited, password never logged).
  */
 const props = defineProps<{ userId: number; email: string; name: string }>()
 const emit = defineEmits<{ done: [] }>()
 const open = defineModel<boolean>({ default: false })
 const toast = useToastStore()
 
-const mode = ref<'generate' | 'type'>('generate')
 const password = ref('')
 const confirm = ref('')
+const generated = ref(false)
 const show = ref(false)
 const reason = ref('')
 const loading = ref(false)
 const error = ref('')
 const stepUp = ref(false)
 
+const generate = () => {
+  password.value = generatePassword()
+  confirm.value = password.value
+  generated.value = true
+  show.value = true
+}
+
 watch(open, v => {
-  if (v) { mode.value = 'generate'; password.value = ''; confirm.value = ''; reason.value = ''; error.value = ''; show.value = false }
+  if (v) { reason.value = ''; error.value = ''; generate() }
 })
+// Typing by hand switches back to the "repeat it" check.
+watch(password, v => { if (generated.value && v !== confirm.value) { generated.value = false; confirm.value = '' } })
+
+const copy = async () => {
+  if (await copyText(password.value)) toast.success('Password copied.')
+  else toast.error('Could not copy. Select the password and copy it instead.')
+}
 
 const bytes = (s: string) => new TextEncoder().encode(s).length
 const strength = computed(() => {
@@ -40,16 +57,21 @@ const strength = computed(() => {
 const strengthLabel = computed(() => ['Too weak', 'Weak', 'Fair', 'Good', 'Strong'][strength.value])
 const strengthColor = computed(() => ['error', 'error', 'warning', 'info', 'success'][strength.value])
 
-const typedValid = computed(() => password.value.length >= 12 && bytes(password.value) <= 72 && password.value === confirm.value)
-const valid = computed(() => reason.value.trim().length >= 3 && (mode.value === 'generate' || typedValid.value))
+const missing = computed(() => {
+  if (password.value.length < 12) return 'The password needs at least 12 characters.'
+  if (bytes(password.value) > 72) return 'The password is too long.'
+  if (password.value !== confirm.value) return 'Repeat the password exactly.'
+  if (reason.value.trim().length < 3) return 'Add a short reason to continue.'
+  return ''
+})
 
 const submit = async () => {
   loading.value = true
   error.value = ''
   try {
-    const body: Record<string, unknown> = { reason: reason.value.trim(), generate: mode.value === 'generate' }
-    if (mode.value === 'type') { body.password = password.value; body.password_confirmation = confirm.value }
-    await api.post(`/users/${props.userId}/password`, body)
+    await api.post(`/users/${props.userId}/password`, {
+      reason: reason.value.trim(), generate: false, password: password.value, password_confirmation: confirm.value,
+    })
     toast.success(`New password emailed to ${props.email}. Their sessions have ended.`)
     open.value = false
     emit('done')
@@ -82,38 +104,37 @@ const submit = async () => {
           their own password the next time they sign in.
         </VAlert>
 
-        <VBtnToggle v-model="mode" mandatory divided density="comfortable" color="primary" variant="outlined" class="w-100">
-          <VBtn value="generate" prepend-icon="ri-magic-line" class="flex-grow-1">Generate a strong one</VBtn>
-          <VBtn value="type" prepend-icon="ri-keyboard-line" class="flex-grow-1">Type a password</VBtn>
-        </VBtnToggle>
-
-        <div v-if="mode === 'generate'" class="text-body-2 text-medium-emphasis">
-          A random 16-character password is created on the server and sent only to the member. Nobody on the team sees it.
-        </div>
-        <template v-else>
+        <div class="d-flex gap-2 align-start">
           <VTextField
             v-model="password" label="New password" :type="show ? 'text' : 'password'" autocomplete="new-password"
-            :append-inner-icon="show ? 'ri-eye-off-line' : 'ri-eye-line'" hint="At least 12 characters" persistent-hint
-            @click:append-inner="show = !show"
+            :class="{ 'font-mono': show }" hint="At least 12 characters" persistent-hint
+            :append-inner-icon="show ? 'ri-eye-off-line' : 'ri-eye-line'" @click:append-inner="show = !show"
           />
-          <div v-if="password" class="d-flex align-center gap-3">
-            <VProgressLinear :model-value="(strength / 4) * 100" :color="strengthColor" rounded height="6" />
-            <span class="text-caption text-no-wrap" :class="`text-${strengthColor}`">{{ strengthLabel }}</span>
-          </div>
-          <VTextField
-            v-model="confirm" label="Repeat the password" :type="show ? 'text' : 'password'" autocomplete="new-password"
-            :error-messages="confirm && confirm !== password ? ['The passwords do not match.'] : []"
-          />
-        </template>
+          <VBtn icon variant="tonal" color="primary" class="mt-1" aria-label="Generate a strong password" @click="generate">
+            <VIcon icon="ri-magic-line" /><VTooltip activator="parent">Generate a strong password</VTooltip>
+          </VBtn>
+          <VBtn icon variant="tonal" class="mt-1" :disabled="!password" aria-label="Copy password" @click="copy">
+            <VIcon icon="ri-file-copy-line" /><VTooltip activator="parent">Copy</VTooltip>
+          </VBtn>
+        </div>
+        <div v-if="password" class="d-flex align-center gap-3 mt-n2">
+          <VProgressLinear :model-value="(strength / 4) * 100" :color="strengthColor" rounded height="6" />
+          <span class="text-caption text-no-wrap" :class="`text-${strengthColor}`">{{ strengthLabel }}</span>
+        </div>
+        <VTextField
+          v-if="!generated" v-model="confirm" label="Repeat the password" :type="show ? 'text' : 'password'" autocomplete="new-password"
+          :error-messages="confirm && confirm !== password ? ['The passwords do not match.'] : []"
+        />
 
         <VTextarea v-model="reason" label="Reason (recorded in the audit log)" rows="2" counter="500" maxlength="500" placeholder="e.g. Locked out, identity confirmed by phone" />
         <VAlert v-if="error" type="error" variant="tonal" density="compact">{{ error }}</VAlert>
       </VCardText>
 
       <VCardActions class="px-6 pb-5">
+        <span v-if="missing" class="text-caption text-medium-emphasis">{{ missing }}</span>
         <VSpacer />
         <VBtn variant="text" @click="open = false">Cancel</VBtn>
-        <VBtn color="warning" variant="flat" prepend-icon="ri-mail-send-line" :disabled="!valid" :loading="loading" @click="submit">
+        <VBtn color="warning" variant="flat" prepend-icon="ri-mail-send-line" :disabled="!!missing" :loading="loading" @click="submit">
           Set &amp; email password
         </VBtn>
       </VCardActions>
@@ -121,3 +142,10 @@ const submit = async () => {
   </VDialog>
   <StepUpDialog v-model="stepUp" @confirmed="submit" />
 </template>
+
+<style scoped>
+.font-mono :deep(input) {
+  font-family: ui-monospace, "SFMono-Regular", menlo, consolas, monospace;
+  letter-spacing: 0.04em;
+}
+</style>
